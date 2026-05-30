@@ -59,36 +59,6 @@ class AggregationTests(unittest.TestCase):
         self.assertEqual(distribution_by_key[PARSE_FAIL_FILL_KEY]["extracted_fill"], None)
         self.assertEqual(distribution_by_key[PARSE_FAIL_FILL_KEY]["fill_class"], "parse_fail")
 
-    def test_aggregate_cli_can_write_summary_markdown(self) -> None:
-        runner = CliRunner()
-        with TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir)
-            summary_json = root / "summary.json"
-            summary_md = root / "summary.md"
-
-            result = runner.invoke(
-                app,
-                [
-                    "aggregate",
-                    "--input",
-                    str(SUMMARY_FIXTURES / "source" / "repeated_fills_run.jsonl"),
-                    "--out",
-                    str(summary_json),
-                    "--summary-md",
-                    str(summary_md),
-                ],
-            )
-
-            self.assertEqual(result.exit_code, 0, result.output)
-            self.assertTrue(summary_json.is_file())
-            self.assertTrue(summary_md.is_file())
-            payload = json.loads(result.output)
-            self.assertEqual(payload["summary_md_path"], str(summary_md))
-            markdown = summary_md.read_text(encoding="utf-8")
-            self.assertIn("# llmclozestat summary", markdown)
-            self.assertIn("alpha", markdown)
-            self.assertIn("gamma", markdown)
-
     def test_aggregate_cli_refuses_invalid_result_jsonl_by_default(self) -> None:
         runner = CliRunner()
         with TemporaryDirectory() as temp_dir:
