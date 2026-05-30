@@ -23,7 +23,6 @@ from llmclozestat.manifest_validation import validate_manifest_file
 from llmclozestat.model_validation import validate_model_file
 from llmclozestat.result_record import build_backend_failure_record, build_result_record
 from llmclozestat.submission import build_manifest
-from llmclozestat.summary_markdown import write_summary_markdown
 
 
 ProgressCallback = Callable[[dict[str, Any]], None]
@@ -253,9 +252,6 @@ def run_from_config(config_path: Path, progress_callback: ProgressCallback | Non
     summary_path = run_dir / "summary.json"
     summary = write_summary_file(run_jsonl_path, summary_path)
     _emit_progress(progress_callback, {"event": "artifact_written", "path": str(summary_path), "kind": "summary_json"})
-    summary_md_path = run_dir / "summary.md"
-    write_summary_markdown(summary, summary_md_path)
-    _emit_progress(progress_callback, {"event": "artifact_written", "path": str(summary_md_path), "kind": "summary_md"})
     manifest_path = _write_manifest(run_dir, submitter_id, run_id)
     _emit_progress(progress_callback, {"event": "artifact_written", "path": str(manifest_path), "kind": "manifest_json"})
     result = {
@@ -265,7 +261,6 @@ def run_from_config(config_path: Path, progress_callback: ProgressCallback | Non
         "environment_json": str(environment_path),
         "run_jsonl": str(run_jsonl_path),
         "summary_json": str(summary_path),
-        "summary_md": str(summary_md_path),
         "manifest_json": str(manifest_path),
         "dataset_sha256": dataset_sha256,
         "prompt_condition_hash": prompt_condition_hash,
@@ -336,7 +331,7 @@ def _write_manifest(run_dir: Path, submitter_id: str, run_id: str) -> Path:
         submitter_id=submitter_id,
         run_id=run_id,
         package_dir=run_dir,
-        relative_paths=["environment.json", "run.jsonl", "summary.json", "summary.md"],
+        relative_paths=["environment.json", "run.jsonl", "summary.json"],
     )
     manifest_path = run_dir / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
