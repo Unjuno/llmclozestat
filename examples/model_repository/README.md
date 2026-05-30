@@ -12,6 +12,8 @@ one model repository = one model identity
 
 Do not mix unrelated models in one model repository.
 
+Once a repository contains real submissions, do not change `model.model_id` to another model. Create a new repository instead.
+
 ## Files
 
 ```text
@@ -26,48 +28,72 @@ submissions/
 reports/
 ```
 
-## How to use this example
+## Recommended use
+
+Use the base `llmclozestat` project as the tool and dataset source. Use a model repository only for model metadata and accumulated run outputs.
+
+```text
+base project:
+  CLI
+  validators
+  dataset definitions
+  example run configs
+
+model repository:
+  model.toml
+  submissions/
+  reports/
+```
+
+Do not copy the CLI implementation into every model repository.
+
+## First setup
 
 1. Create a new GitHub repository for one model.
 2. Copy this directory's contents into that repository.
-3. Edit `model.toml`.
-4. Pin or copy datasets under `datasets/pinned/`.
-5. Run `llmclozestat` locally when the CLI implementation exists.
-6. Store publishable outputs under `submissions/<submitter_id>/<run_id>/`.
-7. Generate derived reports under `reports/`.
+3. Edit `model.toml` for the measured model.
+4. Keep `submissions/` and `reports/` under version control.
+5. Do not commit API keys, local backend logs, caches, or model weight files.
 
-## Edit model.toml
+## Run workflow
 
-At minimum, update:
+From a checked-out `llmclozestat` project, run against the model repository's `model.toml` and an output directory inside the model repository.
 
-```toml
-[model]
-model_id = "example-model-q4km"
-family = "example"
-source = "local"
-source_repo = "unknown"
-revision = "unknown"
-quantization = "Q4_K_M"
-backend = "lm_studio"
+Minimal workflow:
+
+```bash
+llmclozestat validate model --input /path/to/model-repo/model.toml
+llmclozestat validate run-config --config /path/to/run.toml
+llmclozestat run --config /path/to/run.toml
 ```
 
-If the repository already contains real submissions, do not change `model.model_id` to another model. Create a new model repository instead.
+The `run` command prints progress to stderr while trials are running. Keep progress enabled unless you are scripting around stdout JSON.
 
-## Submission layout
+After a successful run, commit the new submission package from the model repository:
 
-Preferred layout:
+```bash
+cd /path/to/model-repo
+git status
+git add submissions/
+git commit -m "Add llmclozestat run <run_id>"
+git push
+```
+
+## Current submission layout
+
+The current runner writes:
 
 ```text
 submissions/<submitter_id>/<run_id>/
   environment.json
-  run-shards/
-    run-000001.jsonl
+  run.jsonl
   summary.json
-  summary.md
   manifest.json
 ```
 
-Small examples may use `run.jsonl`, but long runs should use `run-shards/`.
+`run.jsonl` is the raw trial record file. `summary.json` is derived from it. `manifest.json` records package file hashes.
+
+Raw results remain the source of truth.
 
 ## Reports
 
@@ -82,7 +108,19 @@ reports/fill_distribution.csv
 reports/position_pass_rate.csv
 ```
 
-Raw results remain the source of truth.
+Do not edit raw submission packages to make reports look better. Fix the generator or create a new run.
+
+## Dataset compatibility
+
+Datasets used for a run should be treated as pinned inputs.
+
+Recommended options:
+
+1. Keep the dataset path pointing to a specific release or commit of the base project.
+2. Copy the dataset into `datasets/pinned/<dataset_id>/` before running.
+3. Record the dataset hash from `environment.json` and do not rewrite old submissions.
+
+During early development, dataset formats may still change. Once real comparisons begin, prefer versioned datasets and avoid modifying an existing dataset version in place.
 
 ## Not authentication
 
