@@ -15,6 +15,7 @@ from llmclozestat.model_repository_validation import validate_model_repository
 from llmclozestat.model_validation import validate_model_file
 from llmclozestat.reporting import ReportGenerationError, generate_reports
 from llmclozestat.result_validation import validate_results_file
+from llmclozestat.run_config_validation import validate_run_config_file
 from llmclozestat.runner import run_from_config
 from llmclozestat.submission import PrepareSubmissionError, prepare_submission_package
 from llmclozestat.summary_validation import validate_summary_file
@@ -121,6 +122,14 @@ def validate_model_repo(path: Path = typer.Option(..., "--path", exists=False, f
 @validate_app.command("results")
 def validate_results(input_path: Path = typer.Option(..., "--input", exists=False, file_okay=True, dir_okay=False, readable=True)) -> None:
     result = validate_results_file(input_path)
+    typer.echo(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+    if result.failed:
+        raise typer.Exit(code=1)
+
+
+@validate_app.command("run-config")
+def validate_run_config(config: Path = typer.Option(..., "--config", exists=False, file_okay=True, dir_okay=False)) -> None:
+    result = validate_run_config_file(config)
     typer.echo(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
     if result.failed:
         raise typer.Exit(code=1)
