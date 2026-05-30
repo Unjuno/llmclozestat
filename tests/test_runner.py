@@ -63,8 +63,15 @@ class RunnerTests(unittest.TestCase):
             submission_path = Path(result["submission_path"])
             self.assertEqual(submission_path, root / "submissions" / "user-a" / "smoke_v0-20260528T120000Z-a1b2c3")
 
-            for filename in ["environment.json", "run.jsonl", "summary.json", "manifest.json"]:
+            for filename in ["environment.json", "run.jsonl", "summary.json", "summary.md", "manifest.json"]:
                 self.assertTrue((submission_path / filename).is_file(), filename)
+
+            self.assertEqual(Path(result["summary_md"]), submission_path / "summary.md")
+            summary_md = (submission_path / "summary.md").read_text(encoding="utf-8")
+            self.assertIn("# llmclozestat summary", summary_md)
+            self.assertIn("## Blank fill distributions", summary_md)
+            self.assertIn("item-a", summary_md)
+            self.assertIn("右", summary_md)
 
             environment = json.loads((submission_path / "environment.json").read_text(encoding="utf-8"))
             self.assertEqual(environment["submitter_id"], "user-a")
@@ -125,6 +132,7 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(summary["n_trials"], 1)
             self.assertEqual(summary["strict_pass_rate"], 0.0)
             self.assertEqual(summary["parse_fail_rate"], 1.0)
+            self.assertTrue((submission_path / "summary.md").is_file())
 
             validation = validate_submission_manifest(submission_path)
             self.assertFalse(validation.failed, validation.to_dict())
