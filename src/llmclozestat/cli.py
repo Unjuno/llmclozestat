@@ -18,7 +18,6 @@ from llmclozestat.result_validation import validate_results_file
 from llmclozestat.run_config_validation import validate_run_config_file
 from llmclozestat.runner import run_from_config
 from llmclozestat.submission import PrepareSubmissionError, prepare_submission_package
-from llmclozestat.summary_markdown import write_summary_markdown
 from llmclozestat.summary_validation import validate_summary_file
 
 app = typer.Typer(help="Cloze-based statistical profiling for LLM outputs.")
@@ -49,7 +48,6 @@ def run(
 def aggregate(
     input_path: Path = typer.Option(..., "--input", exists=False, file_okay=True, dir_okay=False),
     out: Path = typer.Option(..., "--out", file_okay=True, dir_okay=False),
-    summary_md: Path | None = typer.Option(None, "--summary-md", file_okay=True, dir_okay=False),
     validate_input: bool = typer.Option(True, "--validate-input/--no-validate-input"),
 ) -> None:
     if validate_input:
@@ -58,11 +56,7 @@ def aggregate(
             typer.echo(json.dumps(validation.to_dict(), ensure_ascii=False, indent=2))
             raise typer.Exit(code=1)
     summary = write_summary_file(input_path, out)
-    payload: dict[str, Any] = {"status": "passed", "summary_path": str(out), "n_trials": summary["n_trials"]}
-    if summary_md is not None:
-        write_summary_markdown(summary, summary_md)
-        payload["summary_md_path"] = str(summary_md)
-    typer.echo(json.dumps(payload, ensure_ascii=False))
+    typer.echo(json.dumps({"status": "passed", "summary_path": str(out), "n_trials": summary["n_trials"]}, ensure_ascii=False))
 
 
 @app.command("report")
