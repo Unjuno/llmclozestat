@@ -13,7 +13,7 @@ one item = one measurement target
 one item may contain multiple blanks
 ```
 
-Multiple blanks are useful when the task has internal structure, such as context-sensitive completion, formula expression, variable binding, or consistency across several slots.
+Multiple blanks are useful when the task has internal structure, such as context-sensitive completion, structured expression completion, variable binding, or consistency across several slots.
 
 A single blank often hides where the model failed. For example, a model may know one expected fill while producing an inconsistent fill elsewhere in the same completed sentence.
 
@@ -22,18 +22,21 @@ A single blank often hides where the model failed. For example, a model may know
 | Probe | Primary skill | What the template demonstrates |
 |---|---|---|
 | `quantity_comparison_multiblank_0001` | `quantity_comparison` | multiple numeric/label observation slots in one sentence |
-| `formula_area_multiblank_0001` | `formula_representation` | formula text as one observed fill among several blanks |
+| `formula_area_multiblank_0001` | `formula_representation` | structured expression text as one observed fill among several blanks |
 
-## Formula blank policy
+## Structured expression slot policy
 
-Formula blanks are allowed and encouraged for math/physics probes when the intended capability is symbolic representation.
+Formula blanks are a specific example of a broader pattern: a blank may ask for a compact structured expression rather than a single word.
 
-For formula blanks:
+Examples include formulas, logical forms, regexes, code fragments, typed labels, unit-bearing quantities, or compact domain-specific notation.
+
+For structured expression slots:
 
 - `accepted_fills` should include common equivalent textual forms.
-- `near_miss_fills` may include spacing variants.
-- `known_wrong_fills` should map to interpretable confusions, such as area vs perimeter.
-- The item should not claim full mathematical ability from one formula.
+- `near_miss_fills` may include spacing or notation variants.
+- `known_wrong_fills` should map to interpretable confusions.
+- The item should not claim broad domain ability from one narrow expression.
+- Keep these items small until notation-specific normalization exists.
 
 ## Validation
 
@@ -61,4 +64,4 @@ The consistency test checks that:
 
 This is not a benchmark. It is a template library for item shape, parser compatibility, and aggregation behavior.
 
-Passing these items does not prove mathematical or physical reasoning ability. It only shows that the model can complete these narrow cloze structures under fixed prompting and generation settings.
+Passing these items does not prove mathematical, physical, programming, or logical reasoning ability. It only shows that the model can complete these narrow cloze structures under fixed prompting and generation settings.
