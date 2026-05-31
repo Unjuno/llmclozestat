@@ -34,7 +34,7 @@ one item may contain multiple blanks
 
 The number of blanks is determined by the measurement target.
 
-Use one blank only when the target is a single local distinction, such as polarity, left/right, or one label. Use multiple blanks when the target needs context-sensitive completion, formula expression, variable binding, or a visible path from context to final answer.
+Use one blank only when the target is a single local distinction, such as polarity, left/right, or one label. Use multiple blanks when the target needs context-sensitive completion, structured expression completion, variable binding, or consistency across several slots.
 
 ## Blank slots, not blank roles
 
@@ -45,6 +45,24 @@ Do not require every blank to have a fixed conceptual role such as `concept_name
 The item should carry the measurement responsibility. The blanks should remain lightweight slots with accepted, near-miss, and known-wrong fills where those are known.
 
 Use item-level fields such as `validation_target`, `claim_scope`, and `notes` to explain what the whole item is intended to observe. Avoid adding per-blank plans unless an implementation feature actually needs them.
+
+## Structured expression slots
+
+Math and physics formulas are only one example of a broader pattern: a blank may ask for a structured expression rather than a single word.
+
+Examples of structured expressions include:
+
+- algebraic formulas, such as `w*h`;
+- logical forms, such as `A -> B`;
+- regular expressions;
+- code fragments;
+- typed labels or enum-like values;
+- unit-bearing quantities;
+- compact domain-specific notation.
+
+Use these slots when the measurement target is whether the model can express a relation, rule, transformation, or binding in a compact symbolic form. Do not create a physics- or math-specific design rule unless the dataset itself is domain-specific.
+
+Current scoring still uses listed accepted fills, near-miss fills, and known-wrong fills. Therefore, structured expression slots should be kept small until normalization rules exist for the notation being tested.
 
 ## Initial probe families
 
@@ -58,6 +76,7 @@ Use item-level fields such as `validation_target`, `claim_scope`, and `notes` to
 | `quantity_comparison` | Whether the model handles numeric comparison and label binding | quantity and label slots when useful | wrong label or non-existent label |
 | `idiom_literalness` | Whether the model over-literalizes idioms | quoted idiom plus literalness slot | literal acceptance fill |
 | `coreference` | Whether the model resolves a referent using causal/common-sense cue | cause cue plus referent-completion slot | nearby distractor noun |
+| `structured_expression` | Whether the model can complete compact symbolic or notation-like output | context plus expression slot, without forcing per-blank roles | syntactically plausible but semantically wrong expression |
 
 ## Item authoring rules
 
@@ -72,6 +91,7 @@ Each item must satisfy the following:
 7. Avoid high-stakes factual claims in seed items unless the source is pinned and cited.
 8. Avoid ambiguous blanks whose correct answer depends on unstated pragmatic assumptions.
 9. Prefer adversarial pairs later, but do not require pairs in the seed dataset.
+10. Keep structured expression slots small until notation-specific normalization is implemented.
 
 ## Why cloze rather than multiple choice
 
