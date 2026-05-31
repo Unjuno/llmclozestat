@@ -31,29 +31,31 @@ Do not force these answers into every JSONL record unless there is a clear imple
 Use multiple blanks when the target has internal structure:
 
 ```text
-context -> concept/formula/binding/substitution -> completed answer
+context -> structured expression / binding / substitution -> completed answer
 ```
 
 A single blank is acceptable only when the target is genuinely local, such as one polarity word, one label, or one side relation.
 
 Do not assign mandatory semantic roles to every blank before pilot data exists. Treat blanks as observation slots whose fills may reveal the structure after the run.
 
-## Formula blank policy
+## Structured expression slot policy
 
-Formula blanks are valid for math and physics-style probes.
+A blank may ask for a structured expression rather than a single word.
 
-However, current scoring is still based on listed accepted fills. Therefore:
+Examples include formulas, logical forms, regular expressions, code fragments, typed labels, unit-bearing quantities, or compact domain-specific notation.
+
+Current scoring is still based on listed accepted fills. Therefore:
 
 - list common equivalent spellings explicitly;
 - mark near-miss formatting variants separately;
 - include known-wrong fills that represent interpretable confusions;
-- do not claim full formula reasoning until symbolic equivalence and unit checks exist.
+- do not claim broad symbolic reasoning until notation-specific normalization exists.
 
 ## Current limitations
 
 The current implementation still lacks:
 
-- symbolic formula equivalence normalization;
+- symbolic expression equivalence normalization;
 - unit or dimensional consistency scoring;
 - confidence intervals in reports;
 - item contamination checks;
