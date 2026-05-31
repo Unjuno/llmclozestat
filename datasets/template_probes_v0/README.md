@@ -10,7 +10,7 @@ The core rule is:
 
 ```text
 one item = one measurement target
-one item may contain multiple blanks
+one diagnostic item normally contains multiple blanks
 ```
 
 Multiple blanks are useful when the task has internal structure, such as context-sensitive completion, structured expression completion, variable binding, or consistency across several slots.
