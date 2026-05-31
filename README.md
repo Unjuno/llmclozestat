@@ -20,6 +20,7 @@ Currently implemented CLI commands:
 
 - `version`
 - `run` minimal local OpenAI-compatible runner from a TOML config; prints human-readable progress to stderr by default, supports minimal retry policy, and retains backend call failures as trial-level `parse_fail` result records instead of silently dropping them
+- `validate run-config` preflight validation for `run.toml` without calling the model backend
 - `validate items` minimal item JSONL validation
 - `validate environment` minimal environment JSON validation
 - `validate results` minimal result JSONL consistency validation
@@ -39,6 +40,7 @@ Currently implemented library core:
 - result-record assembly helper
 - backend failure result-record helper
 - runner progress callback helper
+- run-config preflight validation helper
 - minimal runner retry helper
 - environment JSON validation helper
 - summary aggregation helper
@@ -74,17 +76,13 @@ The expected workflow is:
 git clone
   -> install CLI locally
   -> choose a dataset
+  -> preflight-check run.toml
   -> run against a local or OpenAI-compatible model endpoint
-  -> append raw JSONL records under results/
-  -> aggregate summaries
-  -> prepare a publishable submission package
-  -> write manifest.json for package-level tamper detection
-  -> inspect reports
-  -> repeat
-  -> commit or open a PR when enough results are collected
+  -> write a submission package under submissions/
+  -> commit or open a PR when results should be preserved
 ```
 
-Local scratch outputs should go under `results/`, which is ignored by Git. Shareable result packages should be prepared under `submissions/<submitter_id>/<run_id>/` and committed or submitted by pull request.
+Local scratch outputs may go under `results/`, which is ignored by Git. Shareable result packages should be prepared under `submissions/<submitter_id>/<run_id>/` and committed or submitted by pull request.
 
 For scalable result collection, the preferred long-term data layout is:
 
@@ -106,12 +104,14 @@ The repository currently contains:
 
 - item/result/environment/summary/manifest/model schemas;
 - one-item `smoke_v0` dataset;
-- small `seed_probes_v0` dataset for probe-template validation;
+- small legacy `seed_probes_v0` dataset for early probe-template validation;
+- small multi-blank `template_probes_v0` dataset for current diagnostic template shape;
 - parser/scorer and result-format specifications;
 - fill-class policy;
 - probe-design taxonomy and item authoring policy;
 - fixture policy and parser/result/summary aggregation fixtures;
 - minimal `validate items`, `validate environment`, and `validate results` commands;
+- minimal `validate run-config` command;
 - minimal `run` command for OpenAI-compatible local or remote endpoints;
 - minimal progress output and retry behavior in `run`;
 - minimal backend failure result-record retention in `run`;
@@ -187,6 +187,7 @@ These fields prevent prompt changes, blank rendering changes, fallback extractio
 Current minimal commands:
 
 ```bash
+llmclozestat validate run-config --config run.toml
 llmclozestat run --config run.toml
 llmclozestat run --config run.toml --no-progress
 llmclozestat validate environment --input results/smoke/environment.json
@@ -200,7 +201,6 @@ llmclozestat prepare-submission \
   --environment-json results/smoke/environment.json \
   --run-jsonl results/smoke/run.jsonl \
   --summary-json results/smoke/summary.json \
-  --summary-md results/smoke/summary.md \
   --out-dir submissions/local-user/smoke-v0-local-run
 
 llmclozestat validate manifest --input submissions/local-user/smoke-v0-local-run/manifest.json --verify-files
@@ -230,10 +230,14 @@ See:
 - `datasets/smoke_v0/README.md`
 - `datasets/seed_probes_v0/items.jsonl`
 - `datasets/seed_probes_v0/README.md`
+- `datasets/template_probes_v0/items.jsonl`
+- `datasets/template_probes_v0/README.md`
 
 `smoke_v0` is the one-item pipeline smoke dataset.
 
-`seed_probes_v0` is a small human-designed seed dataset for validating cloze-probe templates across several probe families. It is not a benchmark and must not be used for leaderboard-style claims.
+`seed_probes_v0` is a small historical seed dataset for validating early cloze-probe examples across several probe families. It is not a benchmark and must not be used for leaderboard-style claims. Its single-blank items are legacy seed examples, not the target shape for future diagnostic probes.
+
+`template_probes_v0` is the current multi-blank template dataset for diagnostic item shape. It is not a benchmark and must not be used for leaderboard-style claims.
 
 ## Reference example package
 
@@ -279,7 +283,6 @@ submissions/<submitter_id>/<run_id>/
   environment.json
   run.jsonl
   summary.json
-  summary.md
   manifest.json
 ```
 
