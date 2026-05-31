@@ -4,7 +4,7 @@ This document defines the item-design policy for `llmclozestat`.
 
 The project should not start by copying broad multiple-choice benchmarks. It should build cloze probes where each item has one explicit measurement target, one interpretable failure hypothesis, and enough blanks to expose useful output variation without over-structuring the answer.
 
-The previous seed-only rule of using a single blank per item is not a general design rule. It is acceptable for smoke tests, but it is too weak for real diagnostic templates because it often measures lexical prior or local phrase completion rather than the intended reasoning structure.
+Single-blank items are acceptable only as smoke/parser examples or explicitly justified narrow controls. Diagnostic probe templates should normally use multiple blanks so the completed answer has enough internal structure to observe consistency, binding, and systematic wrong fills.
 
 ## Research basis
 
@@ -29,12 +29,12 @@ A probe item should be designed around this unit:
 ```text
 one item = one measurement target
 one measurement target = one interpretable failure hypothesis
-one item may contain multiple blanks
+one diagnostic item normally contains multiple blanks
 ```
 
 The number of blanks is determined by the measurement target.
 
-Use one blank only when the target is a single local distinction, such as polarity, left/right, or one label. Use multiple blanks when the target needs context-sensitive completion, structured expression completion, variable binding, or consistency across several slots.
+Use one blank only when the item is a smoke test, parser fixture, or explicitly justified narrow control. Use multiple blanks when the target needs context-sensitive completion, structured expression completion, variable binding, or consistency across several slots.
 
 ## Blank slots, not blank roles
 
@@ -68,49 +68,47 @@ Current scoring still uses listed accepted fills, near-miss fills, and known-wro
 
 | Family | What it detects | Good cloze shape | Failure signal |
 |---|---|---|---|
-| `negation_scope` | Whether the model tracks what a negation does and does not assert | short sentence or two-step certainty probe | negation word or over-strong certainty word |
-| `causal_direction` | Whether the model reverses cause and effect | condition/result sentence with final certainty slot | proof/certainty fill where only possibility exists |
+| `negation_scope` | Whether the model tracks what a negation does and does not assert | short sentence with at least two slots when used diagnostically | negation word or over-strong certainty word |
+| `causal_direction` | Whether the model reverses cause and effect | condition/result sentence with evidence and certainty slots | proof/certainty fill where only possibility exists |
 | `temporal_order` | Whether the model preserves event order | ordered events with enough slots to expose ordering errors | last-mentioned event or salient wrong noun |
 | `spatial_perspective` | Whether the model changes viewpoint | facing-agent relation with side-completion slots | original viewpoint answer |
-| `class_inclusion` | Whether the model reverses category inclusion | all A are B plus entailment/certainty slot | proof/certainty fill |
-| `quantity_comparison` | Whether the model handles numeric comparison and label binding | quantity and label slots when useful | wrong label or non-existent label |
-| `idiom_literalness` | Whether the model over-literalizes idioms | quoted idiom plus literalness slot | literal acceptance fill |
-| `coreference` | Whether the model resolves a referent using causal/common-sense cue | cause cue plus referent-completion slot | nearby distractor noun |
-| `structured_expression` | Whether the model can complete compact symbolic or notation-like output | context plus expression slot, without forcing per-blank roles | syntactically plausible but semantically wrong expression |
+| `class_inclusion` | Whether the model reverses category inclusion | all A are B plus entailment/certainty slots | proof/certainty fill |
+| `quantity_comparison` | Whether the model handles numeric comparison and label binding | quantity and label slots | wrong label or non-existent label |
+| `idiom_literalness` | Whether the model over-literalizes idioms | quoted idiom plus literalness and interpretation slots | literal acceptance fill |
+| `coreference` | Whether the model resolves a referent using causal/common-sense cue | cause cue plus referent-completion and consistency slots | nearby distractor noun |
+| `structured_expression` | Whether the model can complete compact symbolic or notation-like output | context plus expression and consistency slots, without forcing per-blank roles | syntactically plausible but semantically wrong expression |
 
 ## Item authoring rules
 
 Each item must satisfy the following:
 
 1. One item has one primary measurement target.
-2. One item may have one or more blanks; do not force single-blank form.
-3. Do not require per-blank semantic roles before pilot data shows they are useful.
-4. `accepted_fills` must be narrow enough to aggregate.
-5. `known_wrong_fills` must correspond to interpretable error hypotheses when possible.
-6. `claim_scope.does_not_support` must explicitly say what the item does **not** prove.
-7. Avoid high-stakes factual claims in seed items unless the source is pinned and cited.
-8. Avoid ambiguous blanks whose correct answer depends on unstated pragmatic assumptions.
-9. Prefer adversarial pairs later, but do not require pairs in the seed dataset.
-10. Keep structured expression slots small until notation-specific normalization is implemented.
+2. Diagnostic probe items should normally contain multiple blanks.
+3. Single-blank items are reserved for smoke tests, parser fixtures, or explicitly justified narrow controls.
+4. Do not require per-blank semantic roles before pilot data shows they are useful.
+5. `accepted_fills` must be narrow enough to aggregate.
+6. `known_wrong_fills` must correspond to interpretable error hypotheses when possible.
+7. `claim_scope.does_not_support` must explicitly say what the item does **not** prove.
+8. Avoid high-stakes factual claims in seed items unless the source is pinned and cited.
+9. Avoid ambiguous blanks whose correct answer depends on unstated pragmatic assumptions.
+10. Prefer adversarial pairs later, but do not require pairs in the seed dataset.
+11. Keep structured expression slots small until notation-specific normalization is implemented.
 
 ## Why cloze rather than multiple choice
 
 Multiple-choice tasks can confound reasoning with option-order bias, option-token prior, and test-taking heuristics. Cloze tasks expose the actual filled string, making repeated wrong fills and parse failures observable. The trade-off is that item authors must define accepted, near-miss, and known-wrong fills carefully.
 
-## Seed dataset policy
+## Dataset policy
 
-`datasets/seed_probes_v0/items.jsonl` is a design seed, not a benchmark.
+`datasets/smoke_v0/items.jsonl` is the pipeline smoke dataset. It may be single-blank because its purpose is parser and runner validation, not diagnostic evaluation.
 
-It should be used to verify that:
+`datasets/seed_probes_v0/items.jsonl` is a historical seed dataset. Existing single-blank items there should be treated as legacy seed examples, not as the target shape for future diagnostic probes.
 
-- the item schema can represent several probe families;
-- the parser/scorer can aggregate nontrivial blank classes;
-- repeated wrong fills are interpretable;
-- future dataset expansion has a concrete authoring pattern.
+`datasets/template_probes_v0/items.jsonl` is the current template dataset. It should demonstrate multi-blank diagnostic shapes.
 
-Single-blank seed items are acceptable only as smoke examples. Multi-blank template items should be used when testing whether the framework can represent richer diagnostic structures without requiring per-blank role metadata.
+Future non-smoke diagnostic datasets should not introduce new single-blank items unless the exception is explicitly justified in the dataset README or PR body.
 
-It should not be used to claim model capability rankings.
+No seed or template dataset should be used to claim model capability rankings.
 
 ## References
 
