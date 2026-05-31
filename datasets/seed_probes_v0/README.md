@@ -1,12 +1,14 @@
 # seed_probes_v0
 
-`seed_probes_v0` is a small human-designed seed dataset for testing the cloze-probe format.
+`seed_probes_v0` is a small historical seed dataset for testing the cloze-probe format.
 
 It is **not** a benchmark and must not be used for leaderboard-style claims.
 
 ## Purpose
 
 This dataset exists to verify that the project can represent and validate several probe families in one JSONL dataset.
+
+Important: this dataset contains early single-blank examples. Those examples are useful as legacy seed cases, but they are **not** the target design shape for future diagnostic probes.
 
 Current families:
 
@@ -35,14 +37,19 @@ Passing one item does not prove the broad skill. Failing one item does not prove
 
 ## Expansion policy
 
-Add new items only when they satisfy all of the following:
+Do not expand this dataset as the main diagnostic template.
 
-1. One primary skill per item.
-2. One explicit failure hypothesis.
-3. A short blank with a narrow accepted-fill set.
-4. At least one known-wrong fill tied to an interpretable error pattern.
-5. Explicit `claim_scope.does_not_support` to prevent overclaiming.
-6. `segments.length == blanks.length + 1`.
-7. Unique `item_id` and `variant_id`.
+For future non-smoke diagnostic probes, prefer `template_probes_v0`-style multi-blank items. Add a single-blank item only if it is a smoke test, parser fixture, or explicitly justified narrow control.
+
+Minimum requirements for any future seed item:
+
+1. One primary measurement target per item.
+2. Multiple blanks by default for diagnostic items.
+3. A clear exception reason if single-blank.
+4. Narrow accepted-fill sets.
+5. At least one known-wrong fill tied to an interpretable error pattern when possible.
+6. Explicit `claim_scope.does_not_support` to prevent overclaiming.
+7. `segments.length == blanks.length + 1`.
+8. Unique `item_id` and `variant_id`.
 
 See `docs/probe_design.md` for the taxonomy and design rationale.
