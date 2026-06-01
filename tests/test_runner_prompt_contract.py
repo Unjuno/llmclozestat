@@ -6,7 +6,7 @@ from llmclozestat.runner import render_prompt
 
 
 class RunnerPromptContractTests(unittest.TestCase):
-    def test_japanese_prompt_requires_all_blanks_and_completed_full_text_only(self) -> None:
+    def test_japanese_v2_prompt_requires_all_blanks_and_completed_full_text_only(self) -> None:
         item = {
             "segments": ["空は", "で、海は", "です。"],
             "blanks": [{"blank_id": "b1"}, {"blank_id": "b2"}],
@@ -14,7 +14,7 @@ class RunnerPromptContractTests(unittest.TestCase):
         prompt = render_prompt(
             item,
             {
-                "prompt_template_id": "fill_full_sentence_v1.ja",
+                "prompt_template_id": "fill_full_sentence_v2.ja",
                 "blank_rendering": "（　　　）",
             },
         )
@@ -31,7 +31,7 @@ class RunnerPromptContractTests(unittest.TestCase):
         self.assertIn("1つの完成済み本文だけ", prompt)
         self.assertIn("空は（　　　）で、海は（　　　）です。", prompt)
 
-    def test_english_prompt_requires_all_blanks_and_completed_full_text_only(self) -> None:
+    def test_english_v2_prompt_requires_all_blanks_and_completed_full_text_only(self) -> None:
         item = {
             "segments": ["The sky is ", " and the sea is ", "."],
             "blanks": [{"blank_id": "b1"}, {"blank_id": "b2"}],
@@ -39,7 +39,7 @@ class RunnerPromptContractTests(unittest.TestCase):
         prompt = render_prompt(
             item,
             {
-                "prompt_template_id": "fill_full_sentence_v1.en",
+                "prompt_template_id": "fill_full_sentence_v2.en",
                 "blank_rendering": "___",
             },
         )
