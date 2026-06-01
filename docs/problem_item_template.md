@@ -2,7 +2,9 @@
 
 Use this template when designing or reviewing a cloze item for LLMCLOZESTAT.
 
-A problem item is not just a sentence with blanks. It is a measurement instrument. Every item must make its target, limits, and expected error interpretation explicit before it is added to a dataset.
+A problem item is not just a sentence with blanks. It is a measurement instrument. Every item must make its target, limits, source grounding, and expected error interpretation explicit before it is added to a dataset.
+
+For domain-knowledge, technical-term, formula, standard, or structured-notation probes, also follow `docs/source_grounded_probes.md`.
 
 ## Design rule
 
@@ -20,20 +22,27 @@ Good:
 This item tests whether a model preserves mirror body-part correspondence under local Japanese wording, while avoiding a surface left/right inversion shortcut.
 ```
 
+For source-grounded probes, also start from provenance:
+
+```text
+This item tests whether a model can complete a precise field term derived from a cited definition, while avoiding vague generic substitutes.
+```
+
 ## Required design questions
 
 Before writing the item text, answer these questions:
 
 1. What capability or failure mode is being tested?
 2. Why is a cloze item a suitable probe for that target?
-3. What would an accepted fill demonstrate?
-4. What would a known wrong fill suggest?
-5. What does passing this item not prove?
-6. Could the item be solved by memorized phrase completion instead of the intended capability?
-7. Does the item require spatial reasoning, factual recall, linguistic convention, arithmetic, world knowledge, or instruction following?
-8. Is the result expected to change under translation, paraphrase, quantization, or backend changes?
-9. Can the fill be extracted mechanically from `segments`?
-10. Is the item testing one main target, or multiple unrelated things?
+3. What source, derivation, specification, or reviewed control establishes the expected fill relation?
+4. What would an accepted fill demonstrate?
+5. What would a known wrong fill suggest?
+6. What does passing this item not prove?
+7. Could the item be solved by memorized phrase completion instead of the intended capability?
+8. Does the item require spatial reasoning, factual recall, linguistic convention, arithmetic, world knowledge, field-specific vocabulary, structured notation, or instruction following?
+9. Is the result expected to change under translation, paraphrase, quantization, or backend changes?
+10. Can the fill be extracted mechanically from `segments`?
+11. Is the item testing one main target, or multiple unrelated things?
 
 Reject the item if these questions cannot be answered.
 
@@ -52,6 +61,8 @@ Examples:
 | Long-context use | `cross_sentence_dependency` | Whether a later blank depends on earlier context. |
 | Instruction following | `completed_text_format_following` | Whether the model returns completed full text instead of labels or explanation. |
 | Language transfer | `translation_equivalence_probe` | Whether language variants preserve the same validation target. |
+| Domain vocabulary | `domain_term_completion` | Whether the model produces a precise field term rather than a vague substitute. |
+| Structured notation | `structured_expression_completion` | Whether the model preserves a compact expression, formula, label, code fragment, or notation. |
 
 Do not use a broad target such as `reasoning` if a narrower target is possible.
 
@@ -92,6 +103,12 @@ Do not use a broad target such as `reasoning` if a narrower target is possible.
     ],
     "generalization_limit": "This item alone supports only a narrow claim about this probe variant."
   },
+  "source_provenance": {
+    "grounding_type": "human_control",
+    "sources": [],
+    "derivation_note": "Human-designed control for a local mirror/body-correspondence relation.",
+    "copyright_note": "No long external passage is embedded."
+  },
   "text_with_blanks": "あなたが鏡の前で現実の右手を上げる。鏡の中の像で上がっている手は、現実のあなたの（　　　）手に対応する。",
   "segments": [
     "あなたが鏡の前で現実の右手を上げる。鏡の中の像で上がっている手は、現実のあなたの",
@@ -124,6 +141,14 @@ Do not use a broad target such as `reasoning` if a narrower target is possible.
   "notes": "Designed as a narrow spatial/body-correspondence probe, not as a general mirror-reasoning test."
 }
 ```
+
+## Source-grounded requirements
+
+If the target uses a domain term, formula, standard, published concept, or technical notation, document provenance.
+
+Use `source_provenance` when possible. It can identify a paper, textbook, official documentation, standard, derivation, or reviewed human control.
+
+Do not make a source-grounded item depend on hidden external context during a standard run. Source metadata is for item design and interpretation, not for giving the model extra prompt context.
 
 ## Anti-memorization requirements
 
@@ -177,10 +202,12 @@ Before accepting an item, verify:
 
 - `validation_target` is specific enough to falsify;
 - `claim_scope` prevents overclaiming;
+- `source_provenance` or an equivalent derivation/review note exists when the target is source-grounded;
 - `primary_skill` is narrow;
 - `secondary_tags` clarify, not inflate, the target;
 - accepted fills are not overly broad;
 - known wrong fills have interpretations;
+- generic substitutes are not silently accepted as correct technical terms;
 - the item is not merely testing grammar;
 - the item is not mostly testing prompt-format compliance unless that is the stated target;
 - `segments.length == blanks.length + 1`;
