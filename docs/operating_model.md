@@ -214,7 +214,17 @@ Do not silently compare results from different dataset snapshots as if they were
 
 A run submission is the portable result unit.
 
-Recommended layout:
+Current standard layout:
+
+```text
+submissions/<submitter_id>/<run_id>/
+  environment.json
+  run.jsonl
+  summary.json
+  manifest.json
+```
+
+Future sharded layout may be:
 
 ```text
 submissions/<submitter_id>/<run_id>/
@@ -223,11 +233,12 @@ submissions/<submitter_id>/<run_id>/
     run-000001.jsonl
     run-000002.jsonl
   summary.json
-  summary.md
   manifest.json
 ```
 
-Small examples may use a single `run.jsonl`, but long-running or shared submissions should support sharding.
+Small examples and the current runner use a single `run.jsonl`. Sharded output is a future extension.
+
+`summary.md` is not part of the standard layout. It may appear only as an explicitly copied optional artifact.
 
 A publishable submission must contain `manifest.json`.
 
@@ -343,6 +354,6 @@ one collect command = one model = one run = one submission
 one model repository = one model identity
 one result PR = one submission package
 reports are generated after merge
-large logs are sharded
+large logs are sharded later
 archive migration is manual
 ```
