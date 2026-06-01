@@ -26,16 +26,7 @@ Validates one JSON object from:
 datasets/<dataset_id>/items.jsonl
 ```
 
-It checks that each item has the core fields needed for:
-
-- probe identity;
-- language variant tracking;
-- validation intent;
-- claim scope;
-- parser structure;
-- scoring lists.
-
-New items must include `claim_scope` so item-level conclusions stay scoped and do not become broad model-quality claims.
+It checks that each item has the core fields needed for probe identity, language variant tracking, validation intent, claim scope, parser structure, and fill anchors.
 
 ### result.schema.json
 
@@ -43,21 +34,15 @@ Validates one JSON object from:
 
 ```text
 run.jsonl
+```
+
+Future sharded input may use:
+
+```text
 run-shards/*.jsonl
 ```
 
-It checks that each trial record contains:
-
-- provenance;
-- model identity;
-- item metadata;
-- prompt condition metadata;
-- generation configuration;
-- raw output;
-- normalized output;
-- extraction mode;
-- blank-level scoring;
-- item-level scoring.
+It checks that each trial record contains provenance, model identity, item metadata, prompt condition metadata, generation configuration, raw output, normalized output, extraction mode, blank-level snapshots, and item-level labels.
 
 Required prompt/parser condition fields include:
 
@@ -80,15 +65,6 @@ environment.json
 
 It records run-level metadata such as submitter, model, backend, provider, prompt settings, parser settings, generation parameters, OS, and hardware notes.
 
-Required prompt/parser environment fields include:
-
-- `prompt_template_id`
-- `prompt_language`
-- `support_mode`
-- `f_shot`
-- `blank_rendering`
-- `parser_config`
-
 ### summary.schema.json
 
 Validates:
@@ -103,11 +79,11 @@ It checks the shape of derived aggregate data such as:
 - dataset identity;
 - model identity;
 - trial counts;
-- pass rates;
+- secondary pass rates;
 - group-level fill distributions;
 - prompt/parser/generation grouping keys.
 
-`summary.json` is a derived file. It should be reproducible from raw results. Schema validity alone is not enough; validation code should also regenerate or cross-check it from `run.jsonl` or `run-shards/*.jsonl`.
+`summary.json` is a derived file. It should be reproducible from raw results. Schema validity alone is not enough; validation code should also regenerate or cross-check it from `run.jsonl` or future `run-shards/*.jsonl`.
 
 ### manifest.schema.json
 
@@ -139,44 +115,21 @@ model.toml
 
 A model repository should use `model.toml` to describe exactly one model identity.
 
-It checks core model-repository metadata such as:
-
-- `model.model_id`
-- `model.family`
-- `model.source`
-- `model.source_repo`
-- `model.revision`
-- `model.quantization`
-- `model.backend`
-- `policy.one_model_repo`
-
 The schema also allows an optional `default_condition` object for prompt, generation, and parser defaults.
 
 `model.schema.json` does not prove that the claimed model generated any output. It only makes model-repository metadata machine-checkable.
 
 ### validation_output.schema.json
 
-Validates the machine-readable output of validation commands such as:
+Validates the machine-readable output of validation commands.
 
-```bash
-llmclozestat validate items --dataset datasets/smoke_v0/items.jsonl
-```
-
-It fixes the common output shape:
+Common output shape:
 
 ```text
 status
 errors
 warnings
 info
-```
-
-Each error or warning message should include:
-
-```text
-code
-message
-path
 ```
 
 The schema is a CLI output contract. It does not validate the input dataset, result, summary, manifest, or model repository itself.
@@ -211,18 +164,17 @@ Examples of checks that should be handled by code rather than schema alone:
 
 Submission package structure is validated by package-level validation, not by these record schemas alone.
 
-Publishable submissions are expected to contain:
+Standard publishable submissions are expected to contain:
 
 ```text
 submissions/<submitter_id>/<run_id>/
   environment.json
   run.jsonl
   summary.json
-  summary.md
   manifest.json
 ```
 
-or, for larger runs:
+Future sharded packages may use:
 
 ```text
 submissions/<submitter_id>/<run_id>/
@@ -231,31 +183,13 @@ submissions/<submitter_id>/<run_id>/
     run-000001.jsonl
     run-000002.jsonl
   summary.json
-  summary.md
   manifest.json
 ```
+
+`summary.md` is not part of the standard schema boundary. It may appear only as an explicitly copied optional artifact.
 
 `manifest.json` is for package-level tamper detection. It is not model authentication.
 
 ## Validation policy
 
-The CLI should eventually provide:
-
-```bash
-llmclozestat validate items --dataset datasets/smoke_v0/items.jsonl
-llmclozestat validate results --input results/example/run.jsonl
-llmclozestat validate environment --input submissions/example/run/environment.json
-llmclozestat validate summary --input submissions/example/run/summary.json
-llmclozestat validate manifest --input submissions/example/run/manifest.json
-llmclozestat validate model --input model.toml
-llmclozestat validate submission --path submissions/<submitter_id>/<run_id>
-llmclozestat verify-integrity --path submissions/<submitter_id>/<run_id>
-```
-
-Currently implemented:
-
-```bash
-llmclozestat validate items --dataset datasets/smoke_v0/items.jsonl
-```
-
-Until implementation is added, these schemas document the intended shape of records, validation output, and metadata.
+The CLI should provide validation commands for items, results, environment, summary, manifest, model metadata, submissions, and package integrity.
