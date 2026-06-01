@@ -22,7 +22,7 @@ model_name = "replace-with-backend-model-name"
 # base_url = "http://localhost:1234/v1"
 
 [prompt]
-prompt_template_id = "fill_full_sentence_v1.ja"
+prompt_template_id = "fill_full_sentence_v2.ja"
 prompt_language = "ja"
 support_mode = "zero"
 f_shot = 0
