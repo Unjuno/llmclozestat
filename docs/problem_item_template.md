@@ -6,6 +6,8 @@ A problem item is not just a sentence with blanks. It is a measurement instrumen
 
 For domain-knowledge, technical-term, formula, standard, or structured-notation probes, also follow `docs/source_grounded_probes.md`.
 
+For measurement labels, use `docs/controlled_vocabulary.md` before introducing new `primary_skill` or broad `secondary_tags` values. The controlled vocabulary is currently recommended, not schema-required.
+
 ## Design rule
 
 Start from the measurement target, not from a nice sentence.
@@ -49,6 +51,8 @@ Reject the item if these questions cannot be answered.
 ## Measurement target taxonomy
 
 Use explicit tags. Prefer narrow names over broad names.
+
+For canonical values and discouraged labels, see `docs/controlled_vocabulary.md`.
 
 Examples:
 
@@ -203,7 +207,7 @@ Before accepting an item, verify:
 - `validation_target` is specific enough to falsify;
 - `claim_scope` prevents overclaiming;
 - `source_provenance` or an equivalent derivation/review note exists when the target is source-grounded;
-- `primary_skill` is narrow;
+- `primary_skill` is narrow and preferably listed in `docs/controlled_vocabulary.md`;
 - `secondary_tags` clarify, not inflate, the target;
 - accepted fills are not overly broad;
 - known wrong fills have interpretations;
