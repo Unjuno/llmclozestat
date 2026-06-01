@@ -292,8 +292,32 @@ def render_prompt(item: dict[str, Any], prompt_cfg: dict[str, Any]) -> str:
     blank_rendering = _required_str(prompt_cfg, "blank_rendering", "prompt")
     text = render_item_text(item, blank_rendering)
     if template_id.endswith(".ja"):
-        return "# タスク\n空欄を埋めてください。回答では、完成した全文だけを出力してください。\n\n# 問題\n" + text
-    return "# Task\nFill in the blank. When answering, output the full completed sentence only.\n\n# Problem\n" + text
+        return (
+            "# タスク\n"
+            "本文中のすべての空欄を埋めてください。\n"
+            "出力は、空欄をすべて埋めた完成済み本文のみとしてください。\n"
+            "説明、候補列挙、Markdown、JSON、answer: や blank_1: のようなラベルは出力しないでください。\n"
+            "空欄記号を残さないでください。\n"
+            "空欄以外の本文は正確に保持してください。\n"
+            "1回のモデル呼び出しでは、1つの完成済み本文だけを出力してください。\n\n"
+            "# 問題\n"
+            + text
+        )
+    return (
+        "# Task\n"
+        "Fill all blanks in the text.\n"
+        "Return only the completed full text.\n"
+        "Do not explain.\n"
+        "Do not list alternatives.\n"
+        "Do not use Markdown.\n"
+        "Do not use JSON wrappers.\n"
+        "Do not use labels such as 'answer:', 'blank_1:', or similar.\n"
+        "Do not leave any blank marker unfilled.\n"
+        "Preserve all non-blank source text exactly.\n"
+        "One model call produces one completed text output.\n\n"
+        "# Problem\n"
+        + text
+    )
 
 
 def render_item_text(item: dict[str, Any], blank_rendering: str) -> str:
