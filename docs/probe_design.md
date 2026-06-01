@@ -2,9 +2,9 @@
 
 This document defines the item-design policy for `llmclozestat`.
 
-The project should not start by copying broad multiple-choice benchmarks. It should build cloze probes where each item has one explicit measurement target, one interpretable failure hypothesis, and enough blanks to expose useful output variation without over-structuring the answer.
+The project should not start by copying broad multiple-choice benchmarks. It should build cloze probes where each item exposes model fill tendencies under fixed conditions. The main signal is not a single right/wrong score. The main signal is the distribution of strings the model fills into each blank, including repeated fills, rare fills, parse failures, and diversity across trials.
 
-Single-blank items are acceptable only as smoke/parser examples or explicitly justified narrow controls. Diagnostic probe templates should normally use multiple blanks so the completed answer has enough internal structure to observe consistency, binding, and systematic wrong fills.
+Single-blank items are acceptable only as smoke/parser examples or explicitly justified narrow controls. Diagnostic probe templates should normally use multiple blanks so the completed answer has enough internal structure to expose consistency, binding, distribution drift, and systematic model-specific fill tendencies.
 
 ## Research basis
 
@@ -20,21 +20,21 @@ Representative benchmark families show that LLM evaluation usually targets sever
 - multi-step arithmetic, as in GSM8K;
 - bias under under-informative or stereotype-aligned contexts, as in BBQ.
 
-For `llmclozestat`, these should be compressed into cloze-style probes rather than copied as multiple-choice tasks.
+For `llmclozestat`, these should be compressed into cloze-style probes that expose blank-level fill distributions rather than copied as multiple-choice tasks.
 
 ## Probe unit
 
 A probe item should be designed around this unit:
 
 ```text
-one item = one measurement target
-one measurement target = one interpretable failure hypothesis
+one item = one distribution observation target
+one distribution observation target = one controlled context for fill behavior
 one diagnostic item normally contains multiple blanks
 ```
 
-The number of blanks is determined by the measurement target.
+The number of blanks is determined by the observation target.
 
-Use one blank only when the item is a smoke test, parser fixture, or explicitly justified narrow control. Use multiple blanks when the target needs context-sensitive completion, structured expression completion, variable binding, or consistency across several slots.
+Use one blank only when the item is a smoke test, parser fixture, or explicitly justified narrow control. Use multiple blanks when the target needs context-sensitive completion, structured expression completion, variable binding, or distribution comparison across several slots.
 
 ## Blank slots, not blank roles
 
@@ -42,9 +42,27 @@ A blank is an observation slot, not a guaranteed semantic unit.
 
 Do not require every blank to have a fixed conceptual role such as `concept_name`, `formula`, or `final_answer`. The model may fill the blanks in unexpected ways, and forcing a role per blank can overfit the item format before pilot data exists.
 
-The item should carry the measurement responsibility. The blanks should remain lightweight slots with accepted, near-miss, and known-wrong fills where those are known.
+The item should carry the observation responsibility. The blanks should remain lightweight slots where extracted fills are recorded and later aggregated.
 
 Use item-level fields such as `validation_target`, `claim_scope`, and `notes` to explain what the whole item is intended to observe. Avoid adding per-blank plans unless an implementation feature actually needs them.
+
+## Fill classes are secondary
+
+`accepted_fills`, `near_miss_fills`, and `known_wrong_fills` are useful anchors for interpreting known expected or known problematic fills.
+
+They are not the main data.
+
+The main data is:
+
+- `extracted_fill` at each blank;
+- repeated occurrence counts;
+- `fill_distribution`;
+- `unique_fill_count`;
+- `top_fill`;
+- entropy or other diversity summaries;
+- parse failures.
+
+A fill that is not listed as accepted may still be highly informative. Do not design items as if all unaccepted fills are merely disposable errors.
 
 ## Structured expression slots
 
@@ -60,51 +78,51 @@ Examples of structured expressions include:
 - unit-bearing quantities;
 - compact domain-specific notation.
 
-Use these slots when the measurement target is whether the model can express a relation, rule, transformation, or binding in a compact symbolic form. Do not create a physics- or math-specific design rule unless the dataset itself is domain-specific.
+Use these slots when the observation target is whether the model tends to complete a relation, rule, transformation, or binding in a compact symbolic form. Do not create a physics- or math-specific design rule unless the dataset itself is domain-specific.
 
-Current scoring still uses listed accepted fills, near-miss fills, and known-wrong fills. Therefore, structured expression slots should be kept small until normalization rules exist for the notation being tested.
+Current scoring still uses listed accepted fills, near-miss fills, and known-wrong fills as secondary labels. Therefore, structured expression slots should be kept small until normalization rules exist for the notation being observed.
 
 ## Initial probe families
 
-| Family | What it detects | Good cloze shape | Failure signal |
+| Family | What distribution it can expose | Good cloze shape | Useful signal |
 |---|---|---|---|
-| `negation_scope` | Whether the model tracks what a negation does and does not assert | short sentence with at least two slots when used diagnostically | negation word or over-strong certainty word |
-| `causal_direction` | Whether the model reverses cause and effect | condition/result sentence with evidence and certainty slots | proof/certainty fill where only possibility exists |
-| `temporal_order` | Whether the model preserves event order | ordered events with enough slots to expose ordering errors | last-mentioned event or salient wrong noun |
-| `spatial_perspective` | Whether the model changes viewpoint | facing-agent relation with side-completion slots | original viewpoint answer |
-| `class_inclusion` | Whether the model reverses category inclusion | all A are B plus entailment/certainty slots | proof/certainty fill |
-| `quantity_comparison` | Whether the model handles numeric comparison and label binding | quantity and label slots | wrong label or non-existent label |
-| `idiom_literalness` | Whether the model over-literalizes idioms | quoted idiom plus literalness and interpretation slots | literal acceptance fill |
-| `coreference` | Whether the model resolves a referent using causal/common-sense cue | cause cue plus referent-completion and consistency slots | nearby distractor noun |
-| `structured_expression` | Whether the model can complete compact symbolic or notation-like output | context plus expression and consistency slots, without forcing per-blank roles | syntactically plausible but semantically wrong expression |
+| `negation_scope` | Whether models cluster around negated, over-strong, or scope-shifted fills | short sentence with at least two slots when used diagnostically | distribution mass on negation or certainty words |
+| `causal_direction` | Whether models tend to reverse cause/effect language | condition/result sentence with evidence and certainty slots | repeated causal reversal fills or over-certainty fills |
+| `temporal_order` | Whether models preserve or drift from event order | ordered events with enough slots to expose ordering changes | fill distribution around earlier/later event references |
+| `spatial_perspective` | Whether models vary by viewpoint transformation | facing-agent relation with side-completion slots | distribution over original-viewpoint vs transformed-viewpoint fills |
+| `class_inclusion` | Whether models collapse category direction | all A are B plus entailment/certainty slots | distribution over entailment, reverse entailment, and uncertainty fills |
+| `quantity_comparison` | Whether models bind quantities and labels consistently | quantity and label slots | distribution over difference, sum, label, and impossible-label fills |
+| `idiom_literalness` | Whether models literalize or paraphrase idioms | quoted idiom plus literalness and interpretation slots | distribution over literal, figurative, and mixed fills |
+| `coreference` | Whether models pick nearby distractors or causal referents | cause cue plus referent-completion and consistency slots | distribution over referent candidates |
+| `structured_expression` | Whether models prefer certain compact symbolic or notation-like completions | context plus expression and consistency slots, without forcing per-blank roles | distribution over equivalent, near-equivalent, and semantically different expressions |
 
 ## Item authoring rules
 
 Each item must satisfy the following:
 
-1. One item has one primary measurement target.
+1. One item has one primary distribution observation target.
 2. Diagnostic probe items should normally contain multiple blanks.
 3. Single-blank items are reserved for smoke tests, parser fixtures, or explicitly justified narrow controls.
 4. Do not require per-blank semantic roles before pilot data shows they are useful.
-5. `accepted_fills` must be narrow enough to aggregate.
-6. `known_wrong_fills` must correspond to interpretable error hypotheses when possible.
+5. `accepted_fills` must be treated as anchors, not as the whole purpose of the item.
+6. `known_wrong_fills` should correspond to interpretable fill patterns when possible.
 7. `claim_scope.does_not_support` must explicitly say what the item does **not** prove.
 8. Avoid high-stakes factual claims in seed items unless the source is pinned and cited.
-9. Avoid ambiguous blanks whose correct answer depends on unstated pragmatic assumptions.
-10. Prefer adversarial pairs later, but do not require pairs in the seed dataset.
+9. Avoid ambiguous blanks whose interpretation depends on unstated pragmatic assumptions.
+10. Prefer adversarial or contrastive contexts later, but do not require pairs in the seed dataset.
 11. Keep structured expression slots small until notation-specific normalization is implemented.
 
 ## Why cloze rather than multiple choice
 
-Multiple-choice tasks can confound reasoning with option-order bias, option-token prior, and test-taking heuristics. Cloze tasks expose the actual filled string, making repeated wrong fills and parse failures observable. The trade-off is that item authors must define accepted, near-miss, and known-wrong fills carefully.
+Multiple-choice tasks can confound model behavior with option-order bias, option-token prior, and test-taking heuristics. Cloze tasks expose the actual filled string, making repeated fills, rare fills, and parse failures observable. The trade-off is that item authors must define useful anchors without reducing the item to a right/wrong benchmark.
 
 ## Dataset policy
 
-`datasets/smoke_v0/items.jsonl` is the pipeline smoke dataset. It may be single-blank because its purpose is parser and runner validation, not diagnostic evaluation.
+`datasets/smoke_v0/items.jsonl` is the pipeline smoke dataset. It may be single-blank because its purpose is parser and runner validation, not diagnostic distribution observation.
 
 `datasets/seed_probes_v0/items.jsonl` is a historical seed dataset. Existing single-blank items there should be treated as legacy seed examples, not as the target shape for future diagnostic probes.
 
-`datasets/template_probes_v0/items.jsonl` is the current template dataset. It should demonstrate multi-blank diagnostic shapes.
+`datasets/template_probes_v0/items.jsonl` is the current template dataset. It should demonstrate multi-blank diagnostic shapes for observing fill distributions.
 
 Future non-smoke diagnostic datasets should not introduce new single-blank items unless the exception is explicitly justified in the dataset README or PR body.
 
