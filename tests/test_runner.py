@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from llmclozestat.manifest_validation import validate_submission_manifest
-from llmclozestat.runner import render_item_text, render_prompt, run_from_config
+from llmclozestat.runner import RunConfigurationError, render_item_text, render_prompt, run_from_config
 
 
 EXPECTED_FULL_TEXT = "あなたが鏡の前で現実の右手を上げる。鏡の中の像で上がっている手は、現実のあなたの右手に対応する。"
@@ -57,6 +57,8 @@ class RunnerTests(unittest.TestCase):
 
             self.assertEqual(result["status"], "passed")
             self.assertEqual(result["run_id"], "smoke_v0-20260528T120000Z-a1b2c3")
+            self.assertEqual(result["model_id"], "model-a")
+            self.assertEqual(result["backend_model_name"], "fixture-model")
             self.assertEqual(result["backend_error_count"], 0)
             _assert_hash_fields(result)
 
@@ -71,12 +73,15 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(environment["run_id"], "smoke_v0-20260528T120000Z-a1b2c3")
             self.assertEqual(environment["dataset_id"], "smoke_v0")
             self.assertEqual(environment["model_id"], "model-a")
+            self.assertEqual(environment["backend_model_name"], "fixture-model")
             _assert_hash_fields(environment)
 
             run_records = [json.loads(line) for line in (submission_path / "run.jsonl").read_text(encoding="utf-8").splitlines()]
             self.assertEqual(len(run_records), 1)
             self.assertTrue(run_records[0]["item_strict_pass"])
             self.assertEqual(run_records[0]["blank_results"][0]["extracted_fill"], "右")
+            self.assertEqual(run_records[0]["backend_model_name"], "fixture-model")
+            self.assertEqual(run_records[0]["metadata"]["backend_model_name"], "fixture-model")
             _assert_hash_fields(run_records[0])
             _assert_hash_fields(run_records[0]["metadata"])
 
@@ -87,6 +92,14 @@ class RunnerTests(unittest.TestCase):
 
             validation = validate_submission_manifest(submission_path)
             self.assertFalse(validation.failed, validation.to_dict())
+
+    def test_run_from_config_rejects_backend_model_name_mismatch(self) -> None:
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            _write_project_files(root, backend_model_name="wrong-model")
+
+            with self.assertRaisesRegex(RunConfigurationError, "backend.model_name does not match"):
+                run_from_config(root / "run.toml")
 
     def test_run_from_config_records_backend_errors_as_parse_fail_trials(self) -> None:
         with TemporaryDirectory() as temp_dir:
@@ -138,7 +151,7 @@ def _assert_hash_fields(obj: dict[str, object]) -> None:
         assert len(value) == len("sha256:") + 64, field
 
 
-def _write_project_files(root: Path) -> None:
+def _write_project_files(root: Path, *, backend_model_name: str = "fixture-model") -> None:
     dataset_dir = root / "datasets" / "smoke_v0"
     dataset_dir.mkdir(parents=True)
     item = _valid_item()
@@ -155,6 +168,7 @@ revision = "test"
 quantization = "none"
 backend = "fixture"
 backend_version = "test"
+backend_model_name = "fixture-model"
 
 [policy]
 one_model_repo = true
@@ -165,7 +179,7 @@ allow_mixed_model_ids = false
     )
 
     (root / "run.toml").write_text(
-        """
+        f"""
 [run]
 submitter_id = "user-a"
 run_id = "smoke_v0-20260528T120000Z-a1b2c3"
@@ -179,7 +193,7 @@ model_toml = "model.toml"
 type = "openai_compatible"
 provider = "fixture"
 api_key_env = "OPENAI_API_KEY"
-model_name = "fixture-model"
+model_name = "{backend_model_name}"
 
 [prompt]
 prompt_template_id = "fill_full_sentence_v1.ja"
