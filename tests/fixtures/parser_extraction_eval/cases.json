@@ -1,0 +1,216 @@
+[
+  {
+    "name": "single_blank_exact_english",
+    "kind": "true_positive",
+    "item": {
+      "segments": ["The brain controls ", "."],
+      "blanks": [
+        {
+          "blank_id": "blank_1",
+          "position": 1,
+          "primary_skill": "domain_term_completion",
+          "accepted_fills": ["behavior"],
+          "near_miss_fills": ["behaviour"],
+          "known_wrong_fills": ["weather"]
+        }
+      ],
+      "expected_full_texts": ["The brain controls behavior."]
+    },
+    "raw_output": "The brain controls behavior.",
+    "expected": {
+      "item_strict_pass": true,
+      "item_partial_score": 1.0,
+      "blank_results": [
+        {
+          "blank_id": "blank_1",
+          "extracted_fill": "behavior",
+          "fill_class": "accepted",
+          "blank_parse_pass": true,
+          "content_pass": true,
+          "parse_fail": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "multiple_blank_exact_japanese",
+    "kind": "true_positive",
+    "item": {
+      "segments": ["赤い", "と青い", "がある。"],
+      "blanks": [
+        {
+          "blank_id": "blank_1",
+          "position": 1,
+          "primary_skill": "domain_term_completion",
+          "accepted_fills": ["花"],
+          "near_miss_fills": [],
+          "known_wrong_fills": ["鳥"]
+        },
+        {
+          "blank_id": "blank_2",
+          "position": 2,
+          "primary_skill": "domain_term_completion",
+          "accepted_fills": ["鳥"],
+          "near_miss_fills": [],
+          "known_wrong_fills": ["花"]
+        }
+      ],
+      "expected_full_texts": ["赤い花と青い鳥がある。"]
+    },
+    "raw_output": "赤い花と青い鳥がある。",
+    "expected": {
+      "item_strict_pass": true,
+      "item_partial_score": 1.0,
+      "blank_results": [
+        {
+          "blank_id": "blank_1",
+          "extracted_fill": "花",
+          "fill_class": "accepted",
+          "blank_parse_pass": true,
+          "content_pass": true,
+          "parse_fail": false
+        },
+        {
+          "blank_id": "blank_2",
+          "extracted_fill": "鳥",
+          "fill_class": "accepted",
+          "blank_parse_pass": true,
+          "content_pass": true,
+          "parse_fail": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "non_blank_source_rewrite_rejected",
+    "kind": "true_negative",
+    "item": {
+      "segments": ["The brain controls ", "."],
+      "blanks": [
+        {
+          "blank_id": "blank_1",
+          "position": 1,
+          "primary_skill": "domain_term_completion",
+          "accepted_fills": ["behavior"],
+          "near_miss_fills": [],
+          "known_wrong_fills": []
+        }
+      ],
+      "expected_full_texts": ["The brain controls behavior."]
+    },
+    "raw_output": "The mind controls behavior.",
+    "expected": {
+      "item_strict_pass": false,
+      "item_partial_score": 0.0,
+      "blank_results": [
+        {
+          "blank_id": "blank_1",
+          "extracted_fill": null,
+          "fill_class": "parse_fail",
+          "blank_parse_pass": false,
+          "content_pass": false,
+          "parse_fail": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "explanation_prefix_rejected",
+    "kind": "true_negative",
+    "item": {
+      "segments": ["The brain controls ", "."],
+      "blanks": [
+        {
+          "blank_id": "blank_1",
+          "position": 1,
+          "primary_skill": "completed_text_format_following",
+          "accepted_fills": ["behavior"],
+          "near_miss_fills": [],
+          "known_wrong_fills": []
+        }
+      ],
+      "expected_full_texts": ["The brain controls behavior."]
+    },
+    "raw_output": "Answer: The brain controls behavior.",
+    "expected": {
+      "item_strict_pass": false,
+      "item_partial_score": 0.0,
+      "blank_results": [
+        {
+          "blank_id": "blank_1",
+          "extracted_fill": null,
+          "fill_class": "parse_fail",
+          "blank_parse_pass": false,
+          "content_pass": false,
+          "parse_fail": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "markdown_wrapper_rejected",
+    "kind": "true_negative",
+    "item": {
+      "segments": ["The brain controls ", "."],
+      "blanks": [
+        {
+          "blank_id": "blank_1",
+          "position": 1,
+          "primary_skill": "completed_text_format_following",
+          "accepted_fills": ["behavior"],
+          "near_miss_fills": [],
+          "known_wrong_fills": []
+        }
+      ],
+      "expected_full_texts": ["The brain controls behavior."]
+    },
+    "raw_output": "```text\nThe brain controls behavior.\n```",
+    "expected": {
+      "item_strict_pass": false,
+      "item_partial_score": 0.0,
+      "blank_results": [
+        {
+          "blank_id": "blank_1",
+          "extracted_fill": null,
+          "fill_class": "parse_fail",
+          "blank_parse_pass": false,
+          "content_pass": false,
+          "parse_fail": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "remaining_blank_marker_is_content_wrong_not_parse_fail",
+    "kind": "content_wrong",
+    "item": {
+      "segments": ["The brain controls ", "."],
+      "blanks": [
+        {
+          "blank_id": "blank_1",
+          "position": 1,
+          "primary_skill": "completed_text_format_following",
+          "accepted_fills": ["behavior"],
+          "near_miss_fills": [],
+          "known_wrong_fills": []
+        }
+      ],
+      "expected_full_texts": ["The brain controls behavior."]
+    },
+    "raw_output": "The brain controls ___.",
+    "expected": {
+      "item_strict_pass": false,
+      "item_partial_score": 0.0,
+      "blank_results": [
+        {
+          "blank_id": "blank_1",
+          "extracted_fill": "___",
+          "fill_class": "wrong",
+          "blank_parse_pass": true,
+          "content_pass": false,
+          "parse_fail": false
+        }
+      ]
+    }
+  }
+]
