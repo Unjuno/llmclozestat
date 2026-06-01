@@ -51,12 +51,16 @@ def probe_backend(
     scan_defaults: bool = typer.Option(True, "--scan-defaults/--no-scan-defaults", help="Also probe common local OpenAI-compatible endpoints."),
     timeout_seconds: float = typer.Option(1.0, "--timeout-seconds", min=0.1, help="Per-request timeout in seconds."),
     api_key_env: str = typer.Option("OPENAI_API_KEY", "--api-key-env", help="Environment variable used for a Bearer token when set."),
+    model_toml: Path | None = typer.Option(None, "--model-toml", exists=False, file_okay=True, dir_okay=False, help="Require detected model names to match the repository model metadata."),
+    expected_model_name: list[str] = typer.Option([], "--expected-model-name", help="Allowed runtime model name. May be provided more than once."),
 ) -> None:
     result = probe_backend_candidates(
         base_urls=base_url,
         timeout_seconds=timeout_seconds,
         api_key_env=api_key_env,
         scan_defaults=scan_defaults,
+        expected_model_names=expected_model_name,
+        model_toml_path=model_toml,
     )
     typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
 
