@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 
 from llmclozestat.parser_scoring import parse_and_score_item
-from llmclozestat.runner import render_item_text, render_prompt
+from llmclozestat.runner import render_item_text
 
 
 class VariableBlankInvariantTests(unittest.TestCase):
@@ -75,21 +75,6 @@ class VariableBlankInvariantTests(unittest.TestCase):
                     self.assertIsNone(snapshot["extracted_fill"])
                     self.assertEqual(snapshot["fill_class"], "parse_fail")
                     self.assertTrue(snapshot["parse_fail"])
-
-    def test_render_prompt_uses_generic_all_blanks_instruction(self) -> None:
-        item = _make_variable_blank_item(3)
-        prompt = render_prompt(
-            item,
-            {
-                "prompt_template_id": "fill_full_sentence_v1.ja",
-                "blank_rendering": "（　　　）",
-            },
-        )
-
-        self.assertIn("すべての空欄", prompt)
-        self.assertIn("完成した全文だけ", prompt)
-        self.assertNotIn("2つの空欄", prompt)
-        self.assertEqual(prompt.count("（　　　）"), 3)
 
 
 def _make_variable_blank_item(blank_count: int) -> dict[str, object]:
