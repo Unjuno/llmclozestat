@@ -1,41 +1,60 @@
-# Prepare Submission MVP
+# Prepare Submission
 
 `prepare-submission` assembles a publishable single-run submission directory.
 
-## Scope
-
-MVP input:
+## Standard input
 
 ```text
+environment.json
 run.jsonl
 summary.json
 submitter_id
 run_id
 ```
 
-MVP output:
+`summary.md` is not standard input. It may be copied only when explicitly provided as an optional artifact.
+
+## Standard output
 
 ```text
 submissions/<submitter_id>/<run_id>/
+  environment.json
   run.jsonl
   summary.json
+  manifest.json
 ```
 
-MVP does not create:
+`manifest.json` records package file hashes. It supports package-level tamper detection only; it does not prove model execution.
+
+## Standard command
+
+```bash
+llmclozestat prepare-submission \
+  --submitter-id local-user \
+  --run-id smoke_v0-20260527T143012Z-a7f3c9 \
+  --environment-json results/smoke/environment.json \
+  --run-jsonl results/smoke/run.jsonl \
+  --summary-json results/smoke/summary.json \
+  --out-dir submissions/local-user/smoke_v0-20260527T143012Z-a7f3c9
+```
+
+## Optional copied artifact
+
+The command may accept `--summary-md` for an already existing file, but `run` and `aggregate` do not generate `summary.md`.
+
+Therefore:
 
 ```text
-environment.json
-summary.md
-manifest.json
+summary.md is optional
+summary.md is not part of the standard layout
+summary.md must not be required by publishable package instructions
 ```
-
-Those are later phases.
 
 ## Safety rules
 
 The command must not silently overwrite an existing submission directory.
 
-If the target directory already exists, fail unless a later explicit resume or overwrite policy is implemented.
+If the target directory already exists, fail unless an explicit overwrite policy is selected.
 
 The command should create parent directories when needed.
 
@@ -52,52 +71,39 @@ validator design
 reproducibility review
 ```
 
-For MVP, `prepare-submission` should not copy arbitrary local scratch files into the publishable package. However, documentation should preserve known mistakes and unresolved issues in docs or test fixtures instead of silently rewriting history.
-
-Later versions may support an explicit non-publishable diagnostics area such as:
-
-```text
-results/<run_id>/notes.md
-results/<run_id>/failed/
-```
-
-Publishable submissions should remain minimal and validated.
+For publishable submissions, keep the package minimal and validated. Put non-publishable diagnostics elsewhere, such as `results/<run_id>/notes.md` or `results/<run_id>/failed/`.
 
 ## Validation expectation
 
 Before preparing a publishable package, users should run:
 
 ```bash
-llmclozestat validate results --input run.jsonl
-llmclozestat validate summary --input summary.json
+llmclozestat validate environment --input results/smoke/environment.json
+llmclozestat validate results --input results/smoke/run.jsonl
+llmclozestat validate summary --input results/smoke/summary.json
 ```
 
-The MVP assembler may copy files only. Full cross-file validation is a later `validate submission` concern.
+After preparing the package, users should run:
+
+```bash
+llmclozestat validate submission --path submissions/<submitter_id>/<run_id>
+llmclozestat verify-integrity --path submissions/<submitter_id>/<run_id>
+```
+
+`validate submission` and `verify-integrity` perform cross-file identity and regenerated-summary checks.
 
 ## Future package layout
 
-The target full layout remains:
+For larger runs, a later version may support sharded raw outputs:
 
 ```text
 submissions/<submitter_id>/<run_id>/
   environment.json
-  run.jsonl
-  summary.json
-  summary.md
-  manifest.json
-```
-
-For larger runs, a later version may support:
-
-```text
-submissions/<submitter_id>/<run_id>/
   run-shards/
     run-000001.jsonl
     run-000002.jsonl
+  summary.json
+  manifest.json
 ```
 
-## Integrity boundary
-
-`prepare-submission` MVP does not verify model execution and does not implement tamper detection.
-
-`manifest.json` will provide package-level tamper detection in a later phase.
+Sharded output is not part of the current runner.
