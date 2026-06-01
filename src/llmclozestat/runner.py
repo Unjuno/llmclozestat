@@ -104,6 +104,8 @@ def run_from_config(config_path: Path, progress_callback: ProgressCallback | Non
     provider = str(backend.get("provider", backend.get("type", "openai_compatible")))
     model_id = _required_str(model_cfg, "model_id", "model")
     model_backend = _required_str(model_cfg, "backend", "model")
+    backend_model_name = _required_str(backend, "model_name", "backend")
+    backend_base_url = _optional_str(backend, "base_url")
     prompt_condition_hash = _hash_json(_prompt_condition(prompt_cfg))
     parser_config_hash = _hash_json(parser_cfg)
     generation_config_hash = _hash_json(generation_cfg)
@@ -131,6 +133,8 @@ def run_from_config(config_path: Path, progress_callback: ProgressCallback | Non
         experiment_hash=experiment_hash,
         model=model_cfg,
         backend=backend,
+        backend_model_name=backend_model_name,
+        backend_base_url=backend_base_url,
         prompt=prompt_cfg,
         parser=parser_cfg,
         generation=generation_cfg,
@@ -140,7 +144,6 @@ def run_from_config(config_path: Path, progress_callback: ProgressCallback | Non
 
     run_jsonl_path = run_dir / "run.jsonl"
     client = _make_client(backend)
-    model_name = _required_str(backend, "model_name", "backend")
 
     _emit_progress(
         progress_callback,
@@ -150,6 +153,7 @@ def run_from_config(config_path: Path, progress_callback: ProgressCallback | Non
             "submitter_id": submitter_id,
             "dataset_id": dataset_id,
             "model_id": model_id,
+            "backend_model_name": backend_model_name,
             "total_trials": total_trials,
             "retry_max_attempts": retry_cfg["max_attempts"],
             "submission_path": str(run_dir),
@@ -173,6 +177,8 @@ def run_from_config(config_path: Path, progress_callback: ProgressCallback | Non
                     model=model_cfg,
                     backend=model_backend,
                     provider=provider,
+                    backend_model_name=backend_model_name,
+                    backend_base_url=backend_base_url,
                     trial_id=trial_id,
                     prompt=prompt_cfg,
                     parser=parser_cfg,
@@ -191,7 +197,7 @@ def run_from_config(config_path: Path, progress_callback: ProgressCallback | Non
                 try:
                     raw_output, attempts = _call_chat_completion_with_retries(
                         client=client,
-                        model_name=model_name,
+                        model_name=backend_model_name,
                         prompt_text=prompt_text,
                         generation=generation_cfg,
                         retry=retry_cfg,
@@ -268,6 +274,9 @@ def run_from_config(config_path: Path, progress_callback: ProgressCallback | Non
         "generation_config_hash": generation_config_hash,
         "condition_hash": condition_hash,
         "experiment_hash": experiment_hash,
+        "model_id": model_id,
+        "backend_model_name": backend_model_name,
+        "base_url": backend_base_url,
         "n_trials": summary.get("n_trials"),
         "backend_error_count": backend_error_count,
         "retried_trial_count": retried_trial_count,
@@ -453,6 +462,8 @@ def _build_environment(
     experiment_hash: str,
     model: dict[str, Any],
     backend: dict[str, Any],
+    backend_model_name: str,
+    backend_base_url: str | None,
     prompt: dict[str, Any],
     parser: dict[str, Any],
     generation: dict[str, Any],
@@ -464,8 +475,13 @@ def _build_environment(
         "dataset_id": dataset_id,
         "dataset_sha256": dataset_sha256,
         "model_id": _required_str(model, "model_id", "model"),
+        "model_source": model.get("source"),
+        "quantization": model.get("quantization"),
         "backend": _required_str(model, "backend", "model"),
+        "backend_version": model.get("backend_version"),
         "provider": str(backend.get("provider", backend.get("type", "openai_compatible"))),
+        "backend_model_name": backend_model_name,
+        "base_url": backend_base_url,
         "prompt_template_id": _required_str(prompt, "prompt_template_id", "prompt"),
         "prompt_language": _required_str(prompt, "prompt_language", "prompt"),
         "support_mode": str(prompt.get("support_mode", "zero")),
@@ -490,6 +506,8 @@ def _build_trial_metadata(
     model: dict[str, Any],
     backend: str,
     provider: str,
+    backend_model_name: str,
+    backend_base_url: str | None,
     trial_id: int,
     prompt: dict[str, Any],
     parser: dict[str, Any],
@@ -511,6 +529,8 @@ def _build_trial_metadata(
         "backend": backend,
         "backend_version": model.get("backend_version"),
         "provider": provider,
+        "backend_model_name": backend_model_name,
+        "base_url": backend_base_url,
         "trial_id": trial_id,
         "prompt_template_id": _required_str(prompt, "prompt_template_id", "prompt"),
         "prompt_language": _required_str(prompt, "prompt_language", "prompt"),
@@ -642,6 +662,13 @@ def _required_str(obj: dict[str, Any], key: str, table_name: str) -> str:
     if not isinstance(value, str) or not value:
         raise RunConfigurationError(f"{table_name}.{key} must be a non-empty string")
     return value
+
+
+def _optional_str(obj: dict[str, Any], key: str) -> str | None:
+    value = obj.get(key)
+    if isinstance(value, str) and value:
+        return value
+    return None
 
 
 def _resolve(root: Path, value: str) -> Path:

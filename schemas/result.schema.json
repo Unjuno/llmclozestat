@@ -43,6 +43,8 @@
     "backend": {"type": "string", "minLength": 1},
     "backend_version": {"type": ["string", "null"]},
     "provider": {"type": "string", "minLength": 1},
+    "backend_model_name": {"type": ["string", "null"]},
+    "base_url": {"type": ["string", "null"]},
     "probe_id": {"type": "string", "minLength": 1},
     "variant_id": {"type": "string", "minLength": 1},
     "language": {"type": "string", "minLength": 2},
