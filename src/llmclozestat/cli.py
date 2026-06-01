@@ -47,7 +47,7 @@ def run(
 
 @app.command("probe-backend")
 def probe_backend(
-    base_url: list[str] | None = typer.Option(None, "--base-url", help="OpenAI-compatible base URL to probe. May be provided more than once."),
+    base_url: list[str] = typer.Option([], "--base-url", help="OpenAI-compatible base URL to probe. May be provided more than once."),
     scan_defaults: bool = typer.Option(True, "--scan-defaults/--no-scan-defaults", help="Also probe common local OpenAI-compatible endpoints."),
     timeout_seconds: float = typer.Option(1.0, "--timeout-seconds", min=0.1, help="Per-request timeout in seconds."),
     api_key_env: str = typer.Option("OPENAI_API_KEY", "--api-key-env", help="Environment variable used for a Bearer token when set."),
