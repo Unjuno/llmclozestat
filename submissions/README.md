@@ -8,22 +8,24 @@ The expected workflow is:
 git clone
   -> run llmclozestat locally
   -> accumulate raw JSONL under results/
-  -> aggregate summaries
+  -> aggregate summary.json
   -> copy or prepare a clean package under submissions/<submitter_id>/<run_id>/
   -> commit or open a pull request
 ```
 
 ## Layout
 
-Recommended layout:
+Standard layout:
 
 ```text
 submissions/<submitter_id>/<run_id>/
   environment.json
   run.jsonl
   summary.json
-  summary.md
+  manifest.json
 ```
+
+`summary.md` is not part of the standard layout. It may appear only as an explicitly copied optional artifact.
 
 ## Why submitter and run IDs matter
 
@@ -50,33 +52,7 @@ Submissions are self-reported measurement logs. They are useful for comparison a
 
 ### environment.json
 
-Record enough information to understand how the run was produced:
-
-```json
-{
-  "submitter_id": "github-username-or-local-name",
-  "run_id": "smoke-local-model-20260525",
-  "tool_version": "0.0.1",
-  "dataset_id": "smoke_v0",
-  "model_id": "local-model",
-  "model_source": null,
-  "quantization": null,
-  "backend": "openai-compatible",
-  "backend_version": null,
-  "provider": "lm_studio",
-  "generation_config": {
-    "temperature": 0,
-    "top_p": null,
-    "seed": null,
-    "max_tokens": 64,
-    "context_window": null,
-    "repeat_penalty": null,
-    "stop": []
-  },
-  "os": "Windows 11",
-  "hardware": "optional"
-}
-```
+Record enough information to understand how the run was produced and preserve comparison conditions.
 
 ### run.jsonl
 
@@ -100,10 +76,14 @@ Recommended record-level provenance fields:
 
 Machine-readable aggregate summary derived from `run.jsonl`.
 
-### summary.md
+### manifest.json
 
-Human-readable short report.
+Package-level file hash manifest. It detects later file changes but does not prove model execution.
+
+## Optional files
+
+Optional copied artifacts such as `summary.md` may be present only when explicitly supplied. They must not be required by standard submission instructions.
 
 ## Review rule
 
-Do not edit `run.jsonl` by hand to improve scores. This repository does not verify honesty, but analysis becomes useless if submitted logs are manually curated.
+Do not edit `run.jsonl` by hand to improve apparent results. This repository does not verify honesty, but analysis becomes useless if submitted logs are manually curated.
