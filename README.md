@@ -2,15 +2,15 @@
 
 `llmclozestat` is a CLI project for cloze-based statistical profiling of LLM outputs.
 
-It asks language models to complete fill-in-the-blank items and output the completed full sentence. The tool records raw outputs, extracts filled spans, classifies each fill, and aggregates statistics such as content pass rate, format compliance, strict pass rate, parse failure rate, fill distribution, repeated wrong fills, and latency.
+It asks language models to complete fill-in-the-blank items and output the completed full sentence. The tool records raw outputs, extracts filled spans, keeps one snapshot per blank, and aggregates fill distributions such as repeated fills, unique fill count, top fill, entropy, parse failure rate, and latency. Pass/fail labels are secondary interpretation aids, not the main purpose.
 
-This is not an official leaderboard. The goal is to observe model behavior statistically.
+This is not an official leaderboard. The goal is to observe model behavior statistically through fill distributions and diversity.
 
 ## 日本語概要
 
-`llmclozestat` は、LLMに穴埋め問題を解かせ、穴埋め後の全文を出力させることで、補完語・形式遵守・誤補完の分布を記録するCLIプロジェクトです。
+`llmclozestat` は、LLMに穴埋め問題を解かせ、穴埋め後の全文を出力させることで、各blankにどの文字列を入れたか、その補完分布・多様性・偏りを記録するCLIプロジェクトです。
 
-4択問題ではありません。A/B/C/D の選択肢を集計するのではなく、モデルが実際に補った文字列を抽出し、その分布を見ます。
+4択問題ではありません。A/B/C/D の選択肢を集計するのではなく、モデルが実際に補った文字列を抽出し、その分布を見ます。正解率だけを見るための仕組みではありません。
 
 ## Implementation status
 
@@ -108,6 +108,7 @@ The repository currently contains:
 - small multi-blank `template_probes_v0` dataset for current diagnostic template shape;
 - parser/scorer and result-format specifications;
 - fill-class policy;
+- fill-distribution-first design note;
 - probe-design taxonomy and item authoring policy;
 - fixture policy and parser/result/summary aggregation fixtures;
 - minimal `validate items`, `validate environment`, and `validate results` commands;
@@ -134,15 +135,20 @@ The first dataset, `smoke_v0`, is intentionally small. It is for validating the 
 ## Core idea
 
 ```text
-cloze item
+multi-blank cloze item
   -> completed sentence output
   -> fill extraction
-  -> blank-level scoring
-  -> fill distribution
-  -> model behavior profile
+  -> one blank-level snapshot per blank
+  -> repeated fill distribution
+  -> diversity and tendency profile
+  -> model behavior comparison
 ```
 
-Repeated fills are counted. If a model gives the same wrong or known-wrong fill at the same blank multiple times, those repetitions are treated as evidence of a systematic tendency, not as duplicates to remove.
+The primary data is not a single correct/incorrect score. The primary data is the distribution of strings a model fills into each blank under fixed conditions.
+
+Repeated fills are counted. If a model gives the same fill at the same blank multiple times, those repetitions are treated as evidence of a systematic tendency, not as duplicates to remove. This applies to expected fills, unexpected fills, known-wrong fills, and parse failures.
+
+`accepted_fills`, `near_miss_fills`, `known_wrong_fills`, `content_pass`, and `strict_pass_rate` are secondary interpretation aids. They can help anchor known fills, but they are not the center of the project.
 
 Backend call failures are also retained as trial-level observations. The runner retries backend calls according to `[retry]` before writing a failure record. A final backend failure record uses `trial_status = "backend_error"`, `backend_error`, empty `raw_output`, `extraction_mode = "segment"`, and blank-level `parse_fail` entries so the denominator is not silently reduced.
 
@@ -221,6 +227,7 @@ llmclozestat verify-integrity --path submissions/local-user/smoke-v0-local-run
 - Not a verifier for model execution.
 - Not an LLM-judge scoring framework.
 - Not a web dashboard.
+- Not primarily a right/wrong benchmark.
 
 ## Initial datasets
 
@@ -237,7 +244,7 @@ See:
 
 `seed_probes_v0` is a small historical seed dataset for validating early cloze-probe examples across several probe families. It is not a benchmark and must not be used for leaderboard-style claims. Its single-blank items are legacy seed examples, not the target shape for future diagnostic probes.
 
-`template_probes_v0` is the current multi-blank template dataset for diagnostic item shape. It is not a benchmark and must not be used for leaderboard-style claims.
+`template_probes_v0` is the current multi-blank template dataset for observing blank-level fill distributions and model completion tendencies. It is not a benchmark and must not be used for leaderboard-style claims.
 
 ## Reference example package
 
@@ -290,6 +297,7 @@ This is self-reported measurement data. For large or repeated result collection,
 
 ## Documentation
 
+- `docs/fill_distribution_first.md` — fill-distribution-first project principle
 - `docs/research_plan.md` — research and evaluation plan
 - `docs/research_rationale.md` — research value and diagnostic comparison rationale
 - `docs/conceptual_model.md` — conceptual model and scoring design
