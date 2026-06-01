@@ -288,9 +288,13 @@ def run_from_config(config_path: Path, progress_callback: ProgressCallback | Non
 
 
 def render_prompt(item: dict[str, Any], prompt_cfg: dict[str, Any]) -> str:
-    template_id = str(prompt_cfg.get("prompt_template_id", "fill_full_sentence_v1.ja"))
+    template_id = str(prompt_cfg.get("prompt_template_id", "fill_full_sentence_v2.ja"))
     blank_rendering = _required_str(prompt_cfg, "blank_rendering", "prompt")
     text = render_item_text(item, blank_rendering)
+    if template_id.startswith("fill_full_sentence_v1."):
+        if template_id.endswith(".ja"):
+            return "# タスク\n空欄を埋めてください。回答では、完成した全文だけを出力してください。\n\n# 問題\n" + text
+        return "# Task\nFill in the blank. When answering, output the full completed sentence only.\n\n# Problem\n" + text
     if template_id.endswith(".ja"):
         return (
             "# タスク\n"
