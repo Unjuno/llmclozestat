@@ -8,12 +8,16 @@ quantization = "q4_k_m"
 backend = "lmstudio"
 backend_version = "unknown"
 
+# Runtime model name exposed by the backend, such as /v1/models.
+# run.toml [backend].model_name must match model_id or one of the allowed runtime alias fields.
+backend_model_name = "replace-with-backend-model-name"
+
 [policy]
 one_model_repo = true
 allow_mixed_model_ids = false
 
 [default_condition.prompt]
-prompt_template_id = "fill_full_sentence_v1.ja"
+prompt_template_id = "fill_full_sentence_v2.ja"
 prompt_language = "ja"
 support_mode = "zero"
 f_shot = 0

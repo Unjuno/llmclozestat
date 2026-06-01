@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from llmclozestat.backend_probe import load_model_match_policy, match_model_names
 from llmclozestat.item_validation import ItemValidationResult
 from llmclozestat.runner import (
     RunConfigurationError,
@@ -35,6 +36,13 @@ def validate_run_config_file(config_path: Path) -> ItemValidationResult:
             info["submission_path"],
         )
 
+    if not info["model_name_match_ok"]:
+        result.add_error(
+            "backend_model_name_mismatch",
+            "backend.model_name does not match the model repository metadata. Add model.backend_model_name or model.model_names if this runtime alias belongs to the repository model.",
+            "backend.model_name",
+        )
+
     if not info["api_key_env_set"]:
         result.add_warning(
             "api_key_env_not_set",
@@ -63,6 +71,7 @@ def inspect_run_config(config_path: Path) -> dict[str, Any]:
     _ensure_valid_model(model_path)
     model_toml = _load_toml(model_path)
     model_cfg = _table(model_toml, "model")
+    model_match_policy = load_model_match_policy(model_path)
 
     dataset_path = _resolve(root, _required_str(run_cfg, "dataset_path", "run"))
     _ensure_valid_items(dataset_path)
@@ -87,6 +96,9 @@ def inspect_run_config(config_path: Path) -> dict[str, Any]:
     if backend_type != "openai_compatible":
         raise RunConfigurationError(f"unsupported backend.type: {backend_type}")
     model_name = _required_str(backend_cfg, "model_name", "backend")
+    allowed_model_names = model_match_policy["allowed_model_names"]
+    matched_model_names = match_model_names([model_name], allowed_model_names)
+    model_name_match_ok = bool(matched_model_names)
     api_key_env = str(backend_cfg.get("api_key_env", "OPENAI_API_KEY"))
 
     _required_str(prompt_cfg, "prompt_template_id", "prompt")
@@ -116,6 +128,9 @@ def inspect_run_config(config_path: Path) -> dict[str, Any]:
         "backend_type": backend_type,
         "provider": str(backend_cfg.get("provider", backend_type)),
         "model_name": model_name,
+        "allowed_model_names": allowed_model_names,
+        "matched_model_names": matched_model_names,
+        "model_name_match_ok": model_name_match_ok,
         "api_key_env": api_key_env,
         "api_key_env_set": bool(os.environ.get(api_key_env)),
         "prompt_template_id": _required_str(prompt_cfg, "prompt_template_id", "prompt"),

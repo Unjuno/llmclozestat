@@ -70,6 +70,7 @@ class RunnerProgressRetryTests(unittest.TestCase):
             submission_path = Path(result["submission_path"])
             records = [json.loads(line) for line in (submission_path / "run.jsonl").read_text(encoding="utf-8").splitlines()]
             self.assertEqual(records[0]["backend_attempts"], 2)
+            self.assertEqual(records[0]["backend_model_name"], "fixture-model")
             self.assertTrue(records[0]["item_strict_pass"])
             validation = validate_submission_manifest(submission_path)
             self.assertFalse(validation.failed, validation.to_dict())
@@ -91,6 +92,7 @@ revision = "test"
 quantization = "none"
 backend = "fixture"
 backend_version = "test"
+backend_model_name = "fixture-model"
 
 [policy]
 one_model_repo = true

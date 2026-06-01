@@ -118,6 +118,8 @@ def _base_result_record(*, item: dict[str, Any], metadata: dict[str, Any], laten
         "backend": metadata["backend"],
         "backend_version": metadata.get("backend_version"),
         "provider": metadata["provider"],
+        "backend_model_name": metadata.get("backend_model_name"),
+        "base_url": metadata.get("base_url"),
         "probe_id": item.get("probe_id", ""),
         "variant_id": item.get("variant_id", ""),
         "language": item.get("language", metadata.get("language", "")),

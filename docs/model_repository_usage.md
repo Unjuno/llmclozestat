@@ -89,6 +89,7 @@ revision = "unknown"
 quantization = "Q4_K_M"
 backend = "lm_studio"
 backend_version = "unknown"
+backend_model_name = "qwen3-4b-instruct-q4km"
 context_window = 32768
 notes = "Local LM Studio run. Replace unknown values when known."
 
@@ -101,6 +102,53 @@ allow_mixed_model_ids = false
 
 Do not leave it blank.
 
+## Runtime model-name matching
+
+`model.model_id` is the stable model identity for the repository.
+
+`run.toml` also contains `backend.model_name`, which is the runtime model name sent to an OpenAI-compatible backend. Local servers often expose names that differ from the stable repository identity.
+
+For safety, `validate run-config` and `run` reject `backend.model_name` unless it matches one of the allowed names from `model.toml`.
+
+Allowed names are:
+
+- `model.model_id`
+- `model.backend_model_name`
+- `model.runtime_model_name`
+- `model.model_name`
+- any value in `model.backend_model_names`
+- any value in `model.runtime_model_names`
+- any value in `model.model_names`
+
+Use `backend_model_name` when there is one runtime alias:
+
+```toml
+[model]
+model_id = "qwen3-4b-instruct-q4km"
+backend_model_name = "qwen/qwen3-4b-instruct-q4_k_m"
+```
+
+Use a list when the same one-model repository may be served through several equivalent local aliases:
+
+```toml
+[model]
+model_id = "qwen3-4b-instruct-q4km"
+backend_model_names = [
+  "qwen3-4b-instruct-q4km",
+  "qwen/qwen3-4b-instruct-q4_k_m"
+]
+```
+
+Do not use aliases to mix different model identities. A different base model, source revision, or quantization normally needs a different model repository.
+
+You can inspect an already running server before editing `run.toml`:
+
+```bash
+llmclozestat probe-backend --model-toml model.toml
+```
+
+If the server exposes a non-matching model name, the probe refuses to recommend that backend.
+
 ## Step 3: set the default condition
 
 For MVP, keep the default condition in `model.toml`.
@@ -109,7 +157,7 @@ Example zero-shot condition:
 
 ```toml
 [default_condition.prompt]
-prompt_template_id = "fill_full_sentence_v1.ja"
+prompt_template_id = "fill_full_sentence_v2.ja"
 prompt_language = "ja"
 support_mode = "zero"
 f_shot = 0
@@ -164,7 +212,9 @@ llmclozestat collect \
 Until `collect` exists, the equivalent workflow is:
 
 ```text
-run
+probe-backend --model-toml model.toml
+  -> validate run-config
+  -> run
   -> aggregate
   -> prepare-submission
   -> verify-integrity
@@ -264,8 +314,11 @@ Before submitting results, check:
 [ ] model.toml exists
 [ ] model.toml matches schemas/model.schema.json after TOML parsing
 [ ] policy.one_model_repo = true
+[ ] backend.model_name in run.toml matches model_id or an allowed runtime alias in model.toml
 [ ] environment.json.model_id matches model.toml.model.model_id
+[ ] environment.json.backend_model_name records the runtime model name used
 [ ] every result record uses the same model_id
+[ ] every result record records backend_model_name
 [ ] prompt condition is stable within the run
 [ ] generation condition is stable within the run
 [ ] parser condition is stable within the run

@@ -18,6 +18,7 @@ from openai import OpenAI
 
 from llmclozestat import __version__
 from llmclozestat.aggregation import write_summary_file
+from llmclozestat.backend_probe import load_model_match_policy, match_model_names
 from llmclozestat.item_validation import validate_items_file
 from llmclozestat.manifest_validation import validate_manifest_file
 from llmclozestat.model_validation import validate_model_file
@@ -105,6 +106,7 @@ def run_from_config(config_path: Path, progress_callback: ProgressCallback | Non
     model_id = _required_str(model_cfg, "model_id", "model")
     model_backend = _required_str(model_cfg, "backend", "model")
     backend_model_name = _required_str(backend, "model_name", "backend")
+    _ensure_backend_model_name_allowed(model_path, backend_model_name)
     backend_base_url = _optional_str(backend, "base_url")
     prompt_condition_hash = _hash_json(_prompt_condition(prompt_cfg))
     parser_config_hash = _hash_json(parser_cfg)
@@ -361,6 +363,18 @@ def _ensure_valid_model(model_path: Path) -> None:
     result = validate_model_file(model_path)
     if result.failed:
         raise RunConfigurationError(f"model metadata failed validation: {result.to_dict()}")
+
+
+def _ensure_backend_model_name_allowed(model_path: Path, backend_model_name: str) -> None:
+    policy = load_model_match_policy(model_path)
+    allowed_model_names = policy["allowed_model_names"]
+    if match_model_names([backend_model_name], allowed_model_names):
+        return
+    raise RunConfigurationError(
+        "backend.model_name does not match the model repository metadata. "
+        "Add model.backend_model_name or model.model_names if this runtime alias belongs to the repository model. "
+        f"backend.model_name={backend_model_name!r}; allowed_model_names={allowed_model_names!r}"
+    )
 
 
 def _write_manifest(run_dir: Path, submitter_id: str, run_id: str) -> Path:

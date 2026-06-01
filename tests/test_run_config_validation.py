@@ -30,7 +30,23 @@ class RunConfigValidationTests(unittest.TestCase):
             self.assertEqual(info["total_trials"], 1)
             self.assertEqual(info["model_id"], "model-a")
             self.assertEqual(info["model_name"], "fixture-model")
+            self.assertEqual(info["allowed_model_names"], ["model-a", "fixture-model"])
+            self.assertEqual(info["matched_model_names"], ["fixture-model"])
+            self.assertTrue(info["model_name_match_ok"])
             self.assertTrue(info["api_key_env_set"])
+
+    def test_validate_run_config_fails_when_backend_model_name_is_not_allowed(self) -> None:
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            _write_project_files(root, backend_model_name="wrong-model")
+
+            with patch.dict(os.environ, {"OPENAI_API_KEY": "fixture-key"}, clear=False):
+                result = validate_run_config_file(root / "run.toml")
+
+            self.assertTrue(result.failed)
+            self.assertEqual(result.errors[0].code, "backend_model_name_mismatch")
+            self.assertFalse(result.info[0]["model_name_match_ok"])
+            self.assertEqual(result.info[0]["matched_model_names"], [])
 
     def test_validate_run_config_warns_when_api_key_env_is_missing(self) -> None:
         with TemporaryDirectory() as temp_dir:
@@ -71,7 +87,7 @@ class RunConfigValidationTests(unittest.TestCase):
             self.assertFalse(Path(info["submission_path"]).exists())
 
 
-def _write_project_files(root: Path, *, api_key_env: str = "OPENAI_API_KEY", include_run_id: bool = True) -> None:
+def _write_project_files(root: Path, *, api_key_env: str = "OPENAI_API_KEY", include_run_id: bool = True, backend_model_name: str = "fixture-model") -> None:
     dataset_dir = root / "datasets" / "smoke_v0"
     dataset_dir.mkdir(parents=True)
     (dataset_dir / "items.jsonl").write_text(json.dumps(_valid_item(), ensure_ascii=False) + "\n", encoding="utf-8")
@@ -87,6 +103,7 @@ revision = "test"
 quantization = "none"
 backend = "fixture"
 backend_version = "test"
+backend_model_name = "fixture-model"
 
 [policy]
 one_model_repo = true
@@ -111,7 +128,7 @@ model_toml = "model.toml"
 type = "openai_compatible"
 provider = "fixture"
 api_key_env = "{api_key_env}"
-model_name = "fixture-model"
+model_name = "{backend_model_name}"
 
 [prompt]
 prompt_template_id = "fill_full_sentence_v1.ja"

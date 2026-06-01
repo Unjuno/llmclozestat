@@ -62,6 +62,39 @@
           "type": ["string", "null"],
           "description": "Backend version when known."
         },
+        "backend_model_name": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "Runtime model name accepted by the backend when it differs from model_id. run.backend.model_name must match model_id or one of the runtime alias fields."
+        },
+        "runtime_model_name": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "Alias for a runtime model name accepted by local or vendor backends."
+        },
+        "model_name": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "Optional runtime alias. Prefer backend_model_name when possible."
+        },
+        "backend_model_names": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1},
+          "description": "Additional allowed backend runtime model names for this one model repository."
+        },
+        "runtime_model_names": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1},
+          "description": "Additional allowed runtime aliases."
+        },
+        "model_names": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1},
+          "description": "Additional allowed model-name aliases."
+        },
         "context_window": {
           "type": ["integer", "null"],
           "minimum": 1,
