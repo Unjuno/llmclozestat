@@ -8,6 +8,7 @@ from typing import Any
 import typer
 
 from llmclozestat.aggregation import write_summary_file
+from llmclozestat.backend_probe import probe_backend_candidates
 from llmclozestat.environment_validation import validate_environment_file
 from llmclozestat.item_validation import validate_items_file
 from llmclozestat.manifest_validation import validate_manifest_file, validate_submission_manifest
@@ -41,6 +42,22 @@ def run(
     except Exception as exc:
         typer.echo(json.dumps({"status": "failed", "errors": [{"code": "run_error", "message": str(exc)}]}, ensure_ascii=False, indent=2))
         raise typer.Exit(code=1) from exc
+    typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+@app.command("probe-backend")
+def probe_backend(
+    base_url: list[str] | None = typer.Option(None, "--base-url", help="OpenAI-compatible base URL to probe. May be provided more than once."),
+    scan_defaults: bool = typer.Option(True, "--scan-defaults/--no-scan-defaults", help="Also probe common local OpenAI-compatible endpoints."),
+    timeout_seconds: float = typer.Option(1.0, "--timeout-seconds", min=0.1, help="Per-request timeout in seconds."),
+    api_key_env: str = typer.Option("OPENAI_API_KEY", "--api-key-env", help="Environment variable used for a Bearer token when set."),
+) -> None:
+    result = probe_backend_candidates(
+        base_urls=base_url,
+        timeout_seconds=timeout_seconds,
+        api_key_env=api_key_env,
+        scan_defaults=scan_defaults,
+    )
     typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
 
 
