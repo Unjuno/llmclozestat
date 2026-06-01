@@ -128,18 +128,7 @@ extraction_modes_enabled = ["exact_full_text", "segment"]
 fallback_extraction_enabled = false
 ```
 
-Example format-shot condition:
-
-```toml
-[default_condition.prompt]
-prompt_template_id = "fill_full_sentence_v1.ja"
-prompt_language = "ja"
-support_mode = "format_shot"
-f_shot = 2
-blank_rendering = "（　　　）"
-```
-
-Do not compare zero-shot and format-shot results as the same condition.
+Do not compare different prompt/generation/parser conditions as if they were the same condition.
 
 ## Step 4: pin or copy datasets
 
@@ -182,7 +171,17 @@ run
   -> validate submission
 ```
 
-The final publishable result should look like:
+The current standard publishable result should look like:
+
+```text
+submissions/<submitter_id>/<run_id>/
+  environment.json
+  run.jsonl
+  summary.json
+  manifest.json
+```
+
+Future sharded output may use:
 
 ```text
 submissions/<submitter_id>/<run_id>/
@@ -190,11 +189,10 @@ submissions/<submitter_id>/<run_id>/
   run-shards/
     run-000001.jsonl
   summary.json
-  summary.md
   manifest.json
 ```
 
-Small examples may use `run.jsonl`, but long runs should use `run-shards/`.
+`summary.md` is not part of the standard layout. It may appear only as an explicitly copied optional artifact.
 
 ## Step 6: open a result PR
 
