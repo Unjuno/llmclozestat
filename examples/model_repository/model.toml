@@ -7,7 +7,7 @@ revision = "unknown"
 quantization = "Q4_K_M"
 backend = "lm_studio"
 backend_version = "unknown"
-backend_model_name = "replace-with-backend-model-name"
+backend_model_name = "local-model"
 context_window = 4096
 notes = "Example model repository metadata. Do not treat this as a real measured model."
 
