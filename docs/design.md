@@ -2,23 +2,23 @@
 
 `llmclozestat` is a CLI for cloze-based statistical profiling of LLM outputs.
 
-The tool asks a model to fill blanks and output the completed full sentence. It records raw outputs, extracts filled spans, classifies each fill, and aggregates statistics such as content pass rate, item format pass rate, strict pass rate, parse failure rate, fill distribution, repeated wrong fills, and latency.
+The tool asks a model to fill blanks and output the completed full sentence. It records raw outputs, extracts filled spans, keeps blank-level snapshots, and aggregates fill distributions such as repeated fills, unique fill count, top fill, entropy, parse failure rate, and latency. Pass/fail labels are secondary interpretation aids.
 
-This project is not an official leaderboard. The goal is to observe model behavior statistically.
+This project is not an official leaderboard. The goal is to observe model behavior statistically through blank-level fill distributions.
 
 ## Design position
 
 `llmclozestat` is a measurement-log tool, not a ranking site.
 
-The primary artifact is raw JSONL. Reports and summaries are derived artifacts. A user should be able to re-aggregate results from raw records.
+The primary artifact is raw JSONL. Summaries and reports are derived artifacts. A user should be able to re-aggregate results from raw records.
 
 The intended operating model is local-first:
 
 ```text
 git clone
-  -> run evaluations locally
+  -> run locally
   -> accumulate raw JSONL
-  -> aggregate summaries
+  -> aggregate summary.json
   -> prepare a submission package
   -> commit or open a pull request
 ```
@@ -36,17 +36,16 @@ Package-level manifest hashing is in scope for publishable submissions. It is us
 - Treat JSONL as the canonical item format.
 - Support one or more blanks in the item schema.
 - Extract fills by using item `segments`.
-- Score each blank independently.
+- Record one blank-level snapshot per blank.
 - Save one JSONL record per trial.
-- Aggregate basic statistics from raw records.
+- Aggregate basic fill-distribution statistics from raw records.
 
 ### v0.1
 
-- Add a small probe dataset.
+- Add a small multi-blank probe template dataset.
 - Add validation for item/result files.
 - Add OpenAI-compatible runner for LM Studio and similar local servers.
 - Add lightweight terminal progress display.
-- Add Markdown report generation.
 - Add a command or documented process for preparing `submissions/<submitter_id>/<run_id>/` packages.
 - Add package-level manifest generation and local integrity verification for publishable submissions.
 
@@ -55,6 +54,7 @@ Package-level manifest hashing is in scope for publishable submissions. It is us
 - Add more probe categories.
 - Add long-context and dependent multi-blank probes.
 - Add optional task-shot and control-shot conditions.
+- Add optional human-readable report generation.
 - Consider advanced statistics outside the core v0.x path.
 
 ## Non-goals for early versions
@@ -91,10 +91,10 @@ items.jsonl
   -> model provider
   -> raw output
   -> parser
-  -> scorer
+  -> scorer/classifier
   -> run.jsonl
-  -> aggregate summary
-  -> report
+  -> aggregate summary.json
+  -> optional reports
   -> optional submission package
   -> manifest.json for publishable submissions
 ```
@@ -103,11 +103,11 @@ items.jsonl
 
 ### Item
 
-An item is a cloze problem with one or more blanks. Each item must declare what it is intended to test through `validation_target`.
+An item is a cloze problem with one or more blanks. Each item should define what distribution behavior it is intended to observe through `validation_target` and `claim_scope`.
 
 ### Blank
 
-A blank is a single missing span in an item. Each blank is scored independently. For multi-blank items, the item-level score is derived from blank-level scores.
+A blank is a single missing span in an item. Each blank produces one extracted fill and one blank-level snapshot.
 
 ### Segment
 
@@ -123,16 +123,18 @@ A fill is the text extracted from a model's completed sentence at a blank positi
 
 ### Repeated fills
 
-Repeated identical fills are not deduplicated. If the same model repeatedly gives the same wrong fill at the same blank, every occurrence is counted as evidence of a systematic tendency.
+Repeated identical fills are not deduplicated. If the same model repeatedly gives the same fill at the same blank, every occurrence is counted as evidence of a systematic tendency.
 
-## Scoring levels
+## Scoring and classification levels
 
 ### Blank-level
 
 - `blank_parse_pass`: whether a fill could be extracted for the blank.
-- `content_pass`: whether the extracted fill is accepted.
+- `content_pass`: whether the extracted fill matched an accepted-fill anchor.
 - `parse_fail`: whether no fill could be extracted for the blank.
-- `fill_class`: accepted, near_miss, wrong, format_fail, or parse_fail.
+- `fill_class`: accepted, near_miss, known_wrong, wrong, or parse_fail.
+
+These are labels on the fill snapshot. The extracted fill and its distribution remain the main data.
 
 Do not use `format_pass` at the blank level. Format is an item-level property; extraction is a blank-level property.
 
@@ -142,6 +144,8 @@ Do not use `format_pass` at the blank level. Format is an item-level property; e
 - `item_format_pass`: whether the whole output followed the requested completed-sentence format.
 - `item_partial_score`: accepted blank count divided by blank count.
 - `item_strict_pass`: true only when all blanks pass content, `instruction_following_pass` is true, and `item_format_pass` is true.
+
+These are secondary labels for filtering and debugging, not the main research output.
 
 ## Provider strategy
 
@@ -159,16 +163,17 @@ submissions/<submitter_id>/<run_id>/
   publishable result package, intended for commit or pull request
 ```
 
-Recommended publishable submission package:
+Standard publishable submission package:
 
 ```text
 submissions/<submitter_id>/<run_id>/
   environment.json
   run.jsonl
   summary.json
-  summary.md
   manifest.json
 ```
+
+`summary.md` is not part of the standard package. It may appear only as an explicitly copied optional artifact.
 
 Submitted results are self-reported. The project does not authenticate that a claimed model produced a given run.
 
