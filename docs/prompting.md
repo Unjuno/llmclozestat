@@ -11,7 +11,9 @@ The prompt should make the required output format clear while avoiding unnecessa
 The prompt should:
 
 - present the cloze task clearly;
-- request the completed full sentence;
+- require every blank in the item to be filled;
+- request the completed full sentence or completed full item text only;
+- reject explanations, alternatives, Markdown, JSON wrappers, and answer labels;
 - avoid four-choice style options;
 - keep prompt templates stable across model comparisons;
 - record prompt and rendering conditions in result records;
@@ -23,6 +25,9 @@ The prompt should not:
 
 - ask the model to explain its reasoning;
 - ask the model to list alternatives;
+- ask the model to output Markdown;
+- ask the model to output JSON;
+- ask the model to label answers with `answer:`, `blank_1:`, or similar wrappers;
 - ask the model to output only the filled word unless a later mode explicitly tests that;
 - use LLM judging;
 - silently adapt prompts per model;
@@ -52,24 +57,53 @@ Changing the prompt wording changes the experimental condition. A changed prompt
 
 ## Base prompt structure
 
-The initial template should be minimal and stable.
+The standard template must be minimal, stable, and explicit about the output contract.
 
 ```text
 # Task
-Fill in the blank.
-When answering, output the full completed sentence.
+Fill all blanks in the text.
+Return only the completed full text.
+Do not explain.
+Do not list alternatives.
+Do not use Markdown.
+Do not use JSON wrappers.
+Do not use labels such as 'answer:', 'blank_1:', or similar.
+Do not leave any blank marker unfilled.
+Preserve all non-blank source text exactly.
+One model call produces one completed text output.
 
 # Problem
 {text_with_rendered_blank}
 ```
 
-For Japanese datasets, a Japanese prompt can be used if metadata records `prompt_language = ja`.
+For Japanese datasets, a Japanese prompt can be used if metadata records `prompt_language = ja`. It must preserve the same contract:
+
+- fill all blanks;
+- return only the completed full text;
+- do not explain;
+- do not list alternatives;
+- do not use Markdown;
+- do not use JSON wrappers;
+- do not use answer labels;
+- do not leave blank markers unfilled;
+- preserve all non-blank source text exactly;
+- produce one completed text output per model call.
 
 ## Output contract
 
-The preferred output is exactly one completed full sentence or full item text.
+The standard output is exactly one completed full sentence or full item text.
 
-If a response contains the right fill but does not output the completed sentence, it should fail the completed-sentence output contract.
+If a response contains the right fill but does not output the completed full text, it should fail the completed-text output contract.
+
+A response should also fail the standard output contract if it uses any of these forms instead of the completed text itself:
+
+- explanation text;
+- alternative lists;
+- Markdown wrappers;
+- JSON wrappers;
+- labels such as `answer:`, `blank_1:`, or similar;
+- partial answers that fill only some blanks;
+- output that leaves any blank marker unfilled.
 
 ## Blank rendering
 
