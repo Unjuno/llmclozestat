@@ -2,6 +2,8 @@
 
 Problem data is the measurement instrument of this project. Do not add items only because they are grammatically valid. Every item must state what it is designed to test.
 
+For item authoring, use `docs/problem_item_template.md` before adding or changing dataset items. That template forces each item to declare its measurement target, anti-memorization controls, generalization scope, and expected error interpretation.
+
 ## Canonical item format
 
 The canonical item format is JSONL.
@@ -42,6 +44,29 @@ Every item must include `validation_target` with at least:
 - `why_this_item_exists`: why this item belongs in the dataset.
 
 Items without a clear validation target should be rejected.
+
+The validation target must name a narrow capability or failure mode, not a broad label such as `reasoning`.
+
+Good examples:
+
+- spatial perspective handling;
+- mirror body-correspondence handling;
+- memorization-resistant paraphrase handling;
+- wording generalization;
+- translation equivalence;
+- cross-sentence dependency;
+- completed-text output-contract following;
+- quantization or backend sensitivity.
+
+Bad examples:
+
+- general intelligence;
+- reasoning ability;
+- language ability;
+- common sense;
+- model quality.
+
+A broad research interest may motivate a dataset, but each item must still define a narrow measurement target.
 
 ## Required claim scope
 
@@ -152,6 +177,46 @@ A good item should answer these questions:
 - Can the fill be extracted mechanically from `segments`?
 - Is the result language-dependent?
 - If translated, is the translated item still testing the same thing?
+
+## Measurement target examples
+
+Use explicit tags. Prefer narrow names over broad names.
+
+| Target family | Example `primary_skill` or tag | What it tests |
+|---|---|---|
+| Spatial reasoning | `mirror_body_correspondence` | Whether the model preserves spatial/body correspondence instead of using a surface inversion rule. |
+| Memorization resistance | `anti_memorization_paraphrase` | Whether the model handles a paraphrased probe rather than recalling a familiar sentence. |
+| Generalization | `wording_generalization` | Whether behavior survives wording changes under the same abstract probe. |
+| Quantization sensitivity | `quantization_degradation_probe` | Whether a fill distribution shifts under a quantized model/backend. |
+| Long-context use | `cross_sentence_dependency` | Whether a later blank depends on earlier context. |
+| Instruction following | `completed_text_format_following` | Whether the model returns completed full text instead of labels or explanation. |
+| Language transfer | `translation_equivalence_probe` | Whether language variants preserve the same validation target. |
+
+Do not create a dataset whose items all say they test “reasoning” without narrower target tags.
+
+## Anti-memorization and generalization controls
+
+If an item is meant to test memorization resistance, it must document at least one control:
+
+- paraphrase variants under the same `probe_id`;
+- language variants with explicit `equivalence_level`;
+- surface-wording variants that preserve the same validation target;
+- known popular/canonical wording avoided in the item text;
+- negative controls that are easy for memorization but not for the intended skill.
+
+Do not claim memorization resistance merely because an item is synthetic.
+
+If an item is meant to test generalization, define what changes and what stays fixed.
+
+Examples:
+
+- same `probe_id`, different `variant_id`;
+- same accepted fill relation, different surface wording;
+- same skill, different language;
+- same context dependency, different entities;
+- same prompt contract, different item text.
+
+Do not aggregate variants as one generalization probe unless `claim_scope` explains why they are comparable.
 
 ## Multilingual probe design
 
@@ -280,4 +345,4 @@ The smoke dataset contains the current reference example:
 datasets/smoke_v0/items.jsonl
 ```
 
-New examples should follow the required-field list above and use explicit `claim_scope` and stable identity fields.
+New examples should follow the required-field list above and use explicit `claim_scope` and stable identity fields. Use `docs/problem_item_template.md` when drafting new items.
