@@ -4,6 +4,8 @@ Problem data is the measurement instrument of this project. Do not add items onl
 
 For item authoring, use `docs/problem_item_template.md` before adding or changing dataset items. That template forces each item to declare its measurement target, source grounding, anti-memorization controls, generalization scope, and expected error interpretation.
 
+For measurement labels, use `docs/controlled_vocabulary.md` before introducing new `primary_skill` or broad `secondary_tags` values. The controlled vocabulary is currently recommended, not schema-required.
+
 For domain-knowledge, technical-term, formula, standard, or structured-notation probes, also follow `docs/source_grounded_probes.md`. Citation is useful but not always required; provenance is required. The item must explain where the expected relation, term, formula, or structured output came from.
 
 ## Canonical item format
@@ -179,6 +181,7 @@ Do not mix every concern into the sentence itself. Problem authoring must separa
 | Validation intent | `validation_target` | Explain what the item tests and why it exists. |
 | Claim scope | `claim_scope` | Explain what can and cannot be concluded from the item. |
 | Source grounding | `source_provenance` or notes | Explain where the expected relation, term, formula, or structured output came from. |
+| Measurement vocabulary | `primary_skill`, `secondary_tags` | Use controlled labels for aggregation and avoid broad claims. |
 | Surface wording | `text_with_blanks` | Provide a human-readable item. |
 | Parser structure | `segments` and `blanks` | Define how fills are extracted. |
 | Scoring rule | `accepted_fills`, `near_miss_fills` | Define what counts as accepted or close. |
@@ -196,16 +199,17 @@ Recommended workflow:
 
 ```text
 1. Decide the capability or failure mode to test.
-2. Record the source, derivation, or reviewed-control rationale.
-3. Write the hypothesis.
-4. Write the shortest item that isolates that hypothesis.
-5. Define the claim scope.
-6. Define accepted fills.
-7. Define known wrong or near-miss fills.
-8. Explain what each expected error means.
-9. Check whether a wrong answer would be interpretable.
-10. Decide whether the item needs language variants or paraphrase controls.
-11. Only then add the item.
+2. Check `docs/controlled_vocabulary.md` for the closest existing `primary_skill`.
+3. Record the source, derivation, or reviewed-control rationale.
+4. Write the hypothesis.
+5. Write the shortest item that isolates that hypothesis.
+6. Define the claim scope.
+7. Define accepted fills.
+8. Define known wrong or near-miss fills.
+9. Explain what each expected error means.
+10. Check whether a wrong answer would be interpretable.
+11. Decide whether the item needs language variants or paraphrase controls.
+12. Only then add the item.
 ```
 
 A good item should answer these questions:
@@ -225,6 +229,8 @@ A good item should answer these questions:
 ## Measurement target examples
 
 Use explicit tags. Prefer narrow names over broad names.
+
+For canonical values and discouraged labels, see `docs/controlled_vocabulary.md`.
 
 | Target family | Example `primary_skill` or tag | What it tests |
 |---|---|---|
