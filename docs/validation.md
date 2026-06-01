@@ -2,7 +2,7 @@
 
 This document defines validation responsibilities for `llmclozestat`.
 
-Validation is separate from scoring. Validation checks whether data can be trusted structurally enough to run or aggregate. Scoring checks model behavior after a valid run record exists.
+Validation is separate from scoring. Validation checks whether data can be trusted structurally enough to run or aggregate. Scoring and aggregation describe model behavior after valid run records exist.
 
 ## Validation layers
 
@@ -60,6 +60,7 @@ Examples:
 - dataset has only one item;
 - low number of trials;
 - local scratch results do not have `manifest.json`;
+- optional copied artifacts such as `summary.md` are present but not used as source of truth;
 - blank-level `fill_class = format_fail` appears in v0 data without an explicit later policy.
 
 ### INFO
@@ -84,22 +85,11 @@ Input:
 datasets/<dataset_id>/items.jsonl
 ```
 
-### Schema checks
+Validation should check:
 
-Each line should validate against:
-
-```text
-schemas/item.schema.json
-```
-
-This catches missing required fields and basic type errors.
-
-For current schema validation, missing `claim_scope` is an error. For explicitly declared legacy datasets, a compatibility validator may report missing `claim_scope` as a warning instead.
-
-### Cross-field checks
-
-Schema alone is not enough. Validation code should also check:
-
+- JSONL parseability;
+- each line is a JSON object;
+- required item fields;
 - `segments.length == blanks.length + 1`;
 - `blank_id` values are unique inside an item;
 - `position` values are unique inside an item;
@@ -107,34 +97,17 @@ Schema alone is not enough. Validation code should also check:
 - every `accepted_fills` list is non-empty;
 - every `expected_full_texts` entry is non-empty;
 - every blank with `depends_on` references an existing earlier blank;
-- `context_distance` is present for each blank when context analysis is intended;
-- `claim_scope` exists for every new item;
 - `accepted_fills`, `near_miss_fills`, and `known_wrong_fills` do not contain duplicate normalized values;
-- if `known_wrong_fills` is non-empty, missing `expected_error_patterns` should be reported;
-- `item_id` is unique inside the dataset and should not collide across language variants.
+- `item_id` is unique inside the dataset;
+- `variant_id` is unique inside the dataset.
 
-### Reconstruction checks
-
-For each item, the validator should try to reconstruct at least one expected full text from:
+For each item, validators may reconstruct at least one expected full text from:
 
 ```text
 segments + accepted_fills
 ```
 
-For one-blank items, this is direct.
-
-For multi-blank items, full reconstruction may require the first accepted fill of each blank. This is a structural check, not a correctness proof.
-
-### Probe and variant checks
-
-Dataset-level validation should check:
-
-- `item_id` is unique inside the dataset;
-- `variant_id` is unique inside the dataset;
-- each `probe_id` has at least one variant;
-- each language variant has `language`, `translation_relation`, and `equivalence_level`;
-- variants with the same `probe_id` should have compatible `validation_target.main_question`, or the validator should warn;
-- `equivalence_level = not_equivalent` variants should not be aggregated as the same probe without explicit override.
+For multi-blank items, full reconstruction may use the first accepted fill of each blank. This is a structural check, not a correctness proof.
 
 ## Result validation
 
@@ -144,40 +117,29 @@ Input:
 run.jsonl
 ```
 
-or sharded input:
+Future sharded input:
 
 ```text
 run-shards/*.jsonl
 ```
 
-### Schema checks
+Validation should check:
 
-Each JSONL line should validate against:
-
-```text
-schemas/result.schema.json
-```
-
-### Cross-field checks
-
-Validation code should also check:
-
+- JSONL parseability;
+- each line is a JSON object;
+- selected required result fields;
 - `blank_results` is non-empty;
 - each `blank_id` appears only once per result record;
 - `item_partial_score` is in `[0, 1]`;
 - `item_strict_pass` is true only if all blank `content_pass` values are true, `instruction_following_pass` is true, and `item_format_pass` is true;
-- for v0, `instruction_following_pass` should equal `item_format_pass`;
 - `parse_fail = true` implies `blank_parse_pass = false`;
 - `blank_parse_pass = false` should usually imply `extracted_fill = null`;
 - `content_pass = true` should imply `fill_class = accepted` unless later policy allows exceptions;
 - `fill_class = near_miss` must not imply `content_pass = true` in v0;
-- `fill_class = format_fail` should be rejected or warned in v0 unless an explicit later policy enables blank-level format failure;
 - `extraction_mode` is one of the supported modes;
 - v0 result records should use only `exact_full_text` or `segment` extraction;
 - `support_mode = zero` implies `f_shot = 0`;
-- `support_mode != zero` should usually imply `f_shot >= 1`;
 - `prompt_language`, `prompt_template_id`, `f_shot`, and `blank_rendering` are present and stable within a comparable run;
-- `generation_config_hash`, when present, matches canonical JSON for `generation_config`;
 - `trial_id` is positive;
 - repeated result identity tuples are either rejected or reported.
 
@@ -199,19 +161,6 @@ submitter_id
 + generation_config_hash
 ```
 
-### Dataset join checks
-
-When the dataset is available, result validation should check:
-
-- every `item_id` exists in the dataset;
-- result `probe_id` matches dataset `probe_id` for that item;
-- result `variant_id` matches dataset `variant_id`;
-- result `language` matches dataset `language`;
-- every result `blank_id` exists in the dataset item;
-- each extracted fill is classified consistently with `accepted_fills` and `near_miss_fills`.
-
-If the dataset is unavailable, result validation can still validate the record structure, but should warn that classification cannot be fully checked.
-
 ## Environment validation
 
 Input:
@@ -220,20 +169,10 @@ Input:
 environment.json
 ```
 
-### Schema checks
+Validation should check:
 
-The file should validate against:
-
-```text
-schemas/environment.schema.json
-```
-
-### Consistency checks
-
-Validation code should check:
-
-- `submitter_id` matches the submission path;
-- `run_id` matches the submission path;
+- `submitter_id` matches the submission path when a package path is known;
+- `run_id` matches the submission path when a package path is known;
 - `dataset_id` matches result records;
 - `model_id` matches result records;
 - `backend` and `provider` match result records;
@@ -251,23 +190,12 @@ Input:
 summary.json
 ```
 
-### Schema checks
-
-The file should validate against:
-
-```text
-schemas/summary.schema.json
-```
-
-### Consistency checks
-
 Schema validity is not enough because `summary.json` is derived data.
 
-Validation code should also check:
+Validation should check:
 
-- `submitter_id`, `run_id`, `dataset_id`, and `model_id` match the source result records;
-- `n_trials` matches the source result records;
-- pass rates are recomputable from raw results;
+- `submitter_id`, `run_id`, `dataset_id`, and `model_id` match the source result records when source results are available;
+- `n_trials` matches the source result records when source results are available;
 - group keys are stable and include prompt/parser/generation grouping fields;
 - group-level `fill_distribution` is an array of entries with `extracted_fill`, `fill_key`, `count`, `rate`, and `fill_class`;
 - parse-fail entries with `extracted_fill = null` use `fill_key = "__PARSE_FAIL__"` unless a later policy defines another sentinel;
@@ -284,17 +212,7 @@ Input:
 manifest.json
 ```
 
-### Schema checks
-
-The file should validate against:
-
-```text
-schemas/manifest.schema.json
-```
-
-### Consistency checks
-
-Validation code should also check:
+Validation should check:
 
 - `submitter_id` and `run_id` match the submission path and `environment.json`;
 - every listed file exists;
@@ -314,17 +232,7 @@ Input:
 model.toml
 ```
 
-### Schema checks
-
-The TOML file should be parsed into an object and validate against:
-
-```text
-schemas/model.schema.json
-```
-
-### Consistency checks
-
-Validation code should also check:
+Validation should check:
 
 - `policy.one_model_repo = true`;
 - `model.model_id` is filesystem- and URL-friendly;
@@ -343,26 +251,22 @@ Input:
 submissions/<submitter_id>/<run_id>/
 ```
 
-Publishable submissions must contain:
+Standard publishable submissions must contain:
 
 ```text
 environment.json
+run.jsonl
 summary.json
-summary.md
 manifest.json
 ```
 
-and one of:
-
-```text
-run.jsonl
-```
-
-or:
+Future sharded submissions may replace `run.jsonl` with:
 
 ```text
 run-shards/*.jsonl
 ```
+
+`summary.md` is not required. If present, it is an optional copied artifact and not a source of truth.
 
 Local scratch results under `results/` may omit `manifest.json`, but such results must be treated as unverified and should not be described as integrity-checked.
 
@@ -379,8 +283,6 @@ The validator should check:
 
 ### Submitter and run identity policy
 
-The validator should check the policy defined in `docs/submitter_identity.md`.
-
 Required checks:
 
 - path `<submitter_id>` matches `environment.json.submitter_id`;
@@ -389,8 +291,6 @@ Required checks:
 - `summary.json.submitter_id` and `summary.json.run_id` match `environment.json`;
 - `manifest.json.submitter_id` and `manifest.json.run_id` match `environment.json`;
 - `submitter_id` is a safe lowercase slug;
-- `run_id` has the recommended dataset/timestamp/random structure, or is explicitly accepted by a future compatibility policy;
-- for ordinary public PRs, `submitter_id` should match the lowercase PR author login;
 - the submission path should be new relative to the base branch.
 
 ### Package checks
@@ -398,10 +298,9 @@ Required checks:
 The validator should check:
 
 - required files exist;
-- either `run.jsonl` or at least one `run-shards/*.jsonl` file exists;
+- either `run.jsonl` or at least one future `run-shards/*.jsonl` file exists;
 - all result records use comparable prompt, parser, and generation metadata unless intentionally grouped by a future policy;
 - `summary.json` can be regenerated from result JSONL, or at least declares how it was generated;
-- `summary.md` is present and human-readable;
 - `manifest.json` exists for publishable submissions;
 - every file listed in `manifest.json` exists;
 - every listed file hash matches;
@@ -411,118 +310,19 @@ If `summary.json` does not match regenerated aggregation, treat it as an error f
 
 If `manifest.json` is missing from a publishable submission, treat it as an error. If it is missing from local scratch results, report a warning or info status such as `unverified_local_result`.
 
-## Dataset validation commands
-
-Planned CLI shape:
+## CLI command examples
 
 ```bash
-llmclozestat validate items \
-  --dataset datasets/smoke_v0/items.jsonl
+llmclozestat validate items --dataset datasets/smoke_v0/items.jsonl
+llmclozestat validate results --input results/example/run.jsonl
+llmclozestat validate environment --input submissions/example/run/environment.json
+llmclozestat validate summary --input submissions/example/run/summary.json
+llmclozestat validate manifest --input submissions/example/run/manifest.json --package-dir submissions/example/run
+llmclozestat validate model --input model.toml
+llmclozestat validate model-repo --path .
+llmclozestat validate submission --path submissions/<submitter_id>/<run_id>
+llmclozestat verify-integrity --path submissions/<submitter_id>/<run_id>
 ```
-
-Optional strict mode:
-
-```bash
-llmclozestat validate items \
-  --dataset datasets/smoke_v0/items.jsonl \
-  --strict
-```
-
-In strict mode, some warnings can be promoted to errors.
-
-## Result validation commands
-
-Planned CLI shape:
-
-```bash
-llmclozestat validate results \
-  --input results/example/run.jsonl \
-  --dataset datasets/smoke_v0/items.jsonl
-```
-
-If `--dataset` is omitted, only schema and internal consistency checks are possible.
-
-For sharded results:
-
-```bash
-llmclozestat validate results \
-  --input submissions/example/run/run-shards \
-  --dataset datasets/smoke_v0/items.jsonl
-```
-
-## Environment validation commands
-
-Planned CLI shape:
-
-```bash
-llmclozestat validate environment \
-  --input submissions/example/run/environment.json
-```
-
-## Summary validation commands
-
-Planned CLI shape:
-
-```bash
-llmclozestat validate summary \
-  --input submissions/example/run/summary.json \
-  --results submissions/example/run/run.jsonl
-```
-
-For sharded results:
-
-```bash
-llmclozestat validate summary \
-  --input submissions/example/run/summary.json \
-  --results submissions/example/run/run-shards
-```
-
-## Manifest validation commands
-
-Planned CLI shape:
-
-```bash
-llmclozestat validate manifest \
-  --input submissions/example/run/manifest.json \
-  --package-dir submissions/example/run
-```
-
-## Model repository validation commands
-
-Planned CLI shape:
-
-```bash
-llmclozestat validate model \
-  --input model.toml
-```
-
-For a model repository:
-
-```bash
-llmclozestat validate model-repo \
-  --path .
-```
-
-## Submission validation commands
-
-Planned CLI shape:
-
-```bash
-llmclozestat validate submission \
-  --path submissions/<submitter_id>/<run_id> \
-  --dataset datasets/smoke_v0/items.jsonl
-```
-
-## Integrity verification commands
-
-Planned CLI shape:
-
-```bash
-llmclozestat verify-integrity \
-  --path submissions/<submitter_id>/<run_id>
-```
-
-This command checks package hashes only. It does not authenticate model execution.
 
 ## Validation output format
 
@@ -545,14 +345,6 @@ Recommended JSON output:
     {"code": "item_count", "message": "Loaded 1 item"}
   ]
 }
-```
-
-Recommended terminal summary:
-
-```text
-ERROR   segments_blanks_mismatch   items.jsonl:1
-WARNING missing_claim_scope         items.jsonl:3
-INFO    item_count=100
 ```
 
 ## Design rule
