@@ -2,10 +2,16 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, urlunsplit
 from urllib.request import Request, urlopen
+
+try:  # Python 3.11+
+    import tomllib  # type: ignore[import-not-found]
+except ModuleNotFoundError:  # pragma: no cover
+    import tomli as tomllib  # type: ignore[no-redef]
 
 DEFAULT_BASE_URLS = (
     "http://127.0.0.1:1234/v1",
@@ -25,27 +31,45 @@ def probe_backend_candidates(
     timeout_seconds: float = 1.0,
     api_key_env: str | None = "OPENAI_API_KEY",
     scan_defaults: bool = True,
+    expected_model_names: list[str] | None = None,
+    model_toml_path: Path | None = None,
 ) -> dict[str, Any]:
     candidates = _candidate_base_urls(base_urls, scan_defaults=scan_defaults)
     headers = _auth_headers(api_key_env)
-    results = [probe_base_url(base_url, timeout_seconds=timeout_seconds, headers=headers) for base_url in candidates]
+    expected = _model_match_policy(expected_model_names, model_toml_path)
+    results = [probe_base_url(base_url, timeout_seconds=timeout_seconds, headers=headers, expected_model_names=expected["allowed_model_names"]) for base_url in candidates]
     recommended = _first_recommended_config(results)
+    status = "passed" if recommended else "not_found"
+    if expected["strict"] and not recommended:
+        found_any_model = any(result["openai_compatible"]["model_ids"] for result in results)
+        if found_any_model:
+            status = "blocked"
     return {
-        "status": "passed" if recommended else "not_found",
+        "status": status,
+        "model_match_policy": expected,
         "recommended": recommended,
         "candidates": results,
     }
 
 
-def probe_base_url(base_url: str, *, timeout_seconds: float = 1.0, headers: dict[str, str] | None = None, opener: JsonOpener | None = None) -> dict[str, Any]:
+def probe_base_url(
+    base_url: str,
+    *,
+    timeout_seconds: float = 1.0,
+    headers: dict[str, str] | None = None,
+    opener: JsonOpener | None = None,
+    expected_model_names: list[str] | None = None,
+) -> dict[str, Any]:
     normalized = normalize_base_url(base_url)
     root_url = root_url_from_base_url(normalized)
     headers = headers or {}
     opener = opener or _get_json
+    expected_model_names = _unique(expected_model_names or [])
 
     models_url = f"{normalized}/models"
     openai_models = _safe_get_json(opener, models_url, headers, timeout_seconds)
     openai_model_ids = extract_openai_model_ids(openai_models.get("json")) if openai_models["ok"] else []
+    matched_model_ids = match_model_names(openai_model_ids, expected_model_names)
 
     openapi_urls = [f"{root_url}/openapi.json"]
     if normalized != root_url:
@@ -68,6 +92,10 @@ def probe_base_url(base_url: str, *, timeout_seconds: float = 1.0, headers: dict
             "models_url": models_url,
             "models_endpoint_ok": bool(openai_model_ids),
             "model_ids": openai_model_ids,
+            "expected_model_names": expected_model_names,
+            "matched_model_ids": matched_model_ids,
+            "model_match_required": bool(expected_model_names),
+            "model_match_ok": bool(matched_model_ids) if expected_model_names else None,
         },
         "openapi": [
             {
@@ -91,7 +119,7 @@ def probe_base_url(base_url: str, *, timeout_seconds: float = 1.0, headers: dict
             "tags_endpoint_ok": bool(ollama_model_names),
             "model_names": ollama_model_names,
         },
-        "recommended_run_toml_backend": _recommended_config_from_probe(normalized, openai_model_ids),
+        "recommended_run_toml_backend": _recommended_config_from_probe(normalized, openai_model_ids, matched_model_ids, expected_model_names),
     }
 
 
@@ -133,6 +161,38 @@ def extract_ollama_model_names(payload: Any) -> list[str]:
     return names
 
 
+def match_model_names(discovered: list[str], expected: list[str]) -> list[str]:
+    if not expected:
+        return []
+    expected_set = set(expected)
+    return [model_name for model_name in discovered if model_name in expected_set]
+
+
+def load_model_match_policy(model_toml_path: Path) -> dict[str, Any]:
+    value = tomllib.loads(model_toml_path.read_text(encoding="utf-8"))
+    if not isinstance(value, dict) or not isinstance(value.get("model"), dict):
+        raise ValueError(f"model TOML has no [model] table: {model_toml_path}")
+    model = value["model"]
+    names: list[str] = []
+    model_id = model.get("model_id")
+    if isinstance(model_id, str) and model_id:
+        names.append(model_id)
+    for key in ["backend_model_name", "runtime_model_name", "model_name"]:
+        item = model.get(key)
+        if isinstance(item, str) and item:
+            names.append(item)
+    for key in ["backend_model_names", "runtime_model_names", "model_names"]:
+        items = model.get(key)
+        if isinstance(items, list):
+            names.extend(item for item in items if isinstance(item, str) and item)
+    return {
+        "model_toml_path": str(model_toml_path),
+        "model_id": model_id if isinstance(model_id, str) else None,
+        "allowed_model_names": _unique(names),
+        "strict": True,
+    }
+
+
 def _candidate_base_urls(base_urls: list[str] | None, *, scan_defaults: bool) -> list[str]:
     values: list[str] = []
     if base_urls:
@@ -151,6 +211,18 @@ def _auth_headers(api_key_env: str | None) -> dict[str, str]:
     return {"Authorization": f"Bearer {api_key}"}
 
 
+def _model_match_policy(expected_model_names: list[str] | None, model_toml_path: Path | None) -> dict[str, Any]:
+    if model_toml_path is not None:
+        return load_model_match_policy(model_toml_path)
+    names = _unique(expected_model_names or [])
+    return {
+        "model_toml_path": None,
+        "model_id": None,
+        "allowed_model_names": names,
+        "strict": bool(names),
+    }
+
+
 def _first_recommended_config(results: list[dict[str, Any]]) -> dict[str, Any] | None:
     for result in results:
         config = result.get("recommended_run_toml_backend")
@@ -159,14 +231,20 @@ def _first_recommended_config(results: list[dict[str, Any]]) -> dict[str, Any] |
     return None
 
 
-def _recommended_config_from_probe(base_url: str, model_ids: list[str]) -> dict[str, Any] | None:
-    if not model_ids:
-        return None
+def _recommended_config_from_probe(base_url: str, model_ids: list[str], matched_model_ids: list[str], expected_model_names: list[str]) -> dict[str, Any] | None:
+    if expected_model_names:
+        if not matched_model_ids:
+            return None
+        model_name = matched_model_ids[0]
+    else:
+        if not model_ids:
+            return None
+        model_name = model_ids[0]
     return {
         "type": "openai_compatible",
         "provider": "local-or-vendor",
         "api_key_env": "OPENAI_API_KEY",
-        "model_name": model_ids[0],
+        "model_name": model_name,
         "base_url": base_url,
     }
 
