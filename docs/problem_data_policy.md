@@ -2,7 +2,9 @@
 
 Problem data is the measurement instrument of this project. Do not add items only because they are grammatically valid. Every item must state what it is designed to test.
 
-For item authoring, use `docs/problem_item_template.md` before adding or changing dataset items. That template forces each item to declare its measurement target, anti-memorization controls, generalization scope, and expected error interpretation.
+For item authoring, use `docs/problem_item_template.md` before adding or changing dataset items. That template forces each item to declare its measurement target, source grounding, anti-memorization controls, generalization scope, and expected error interpretation.
+
+For domain-knowledge, technical-term, formula, standard, or structured-notation probes, also follow `docs/source_grounded_probes.md`. Citation is useful but not always required; provenance is required. The item must explain where the expected relation, term, formula, or structured output came from.
 
 ## Canonical item format
 
@@ -56,7 +58,9 @@ Good examples:
 - translation equivalence;
 - cross-sentence dependency;
 - completed-text output-contract following;
-- quantization or backend sensitivity.
+- quantization or backend sensitivity;
+- domain-term completion;
+- structured-expression completion.
 
 Bad examples:
 
@@ -96,6 +100,43 @@ Required shape:
 ```
 
 Passing one item must not be interpreted as general ability.
+
+## Source grounding and provenance
+
+Domain and structured-output probes should not be created from an agent's unsupported guess.
+
+Use source grounding when an item depends on:
+
+- a domain-specific technical term;
+- a formula or structured expression;
+- a standard or specification;
+- a published concept;
+- a definition from a field handbook or textbook;
+- a simple but explicit derivation.
+
+A formal paper citation is valuable, especially for specialized probes, but the minimum requirement is provenance. The item must explain the origin of the accepted fill relation and any important wrong-fill interpretation.
+
+Recommended optional shape:
+
+```json
+{
+  "source_provenance": {
+    "grounding_type": "paper | textbook | standard | official_docs | derivation | human_control",
+    "sources": [
+      {
+        "title": "Source title",
+        "identifier": "DOI, arXiv, ISBN, URL, spec number, or local note id",
+        "locator": "section, theorem, equation, page, table, or paragraph",
+        "role": "term_definition | formula | accepted_fill | wrong_fill | background"
+      }
+    ],
+    "derivation_note": "Short explanation when the item is derived rather than directly quoted.",
+    "copyright_note": "Use paraphrase or short excerpts only; do not embed large copyrighted passages."
+  }
+}
+```
+
+Source metadata is for item design, validation, and interpretation. Do not pass sources to the model during a standard run unless the run explicitly uses a separate source-assisted prompt condition.
 
 ## Identity fields
 
@@ -137,6 +178,7 @@ Do not mix every concern into the sentence itself. Problem authoring must separa
 |---|---|---|
 | Validation intent | `validation_target` | Explain what the item tests and why it exists. |
 | Claim scope | `claim_scope` | Explain what can and cannot be concluded from the item. |
+| Source grounding | `source_provenance` or notes | Explain where the expected relation, term, formula, or structured output came from. |
 | Surface wording | `text_with_blanks` | Provide a human-readable item. |
 | Parser structure | `segments` and `blanks` | Define how fills are extracted. |
 | Scoring rule | `accepted_fills`, `near_miss_fills` | Define what counts as accepted or close. |
@@ -154,21 +196,23 @@ Recommended workflow:
 
 ```text
 1. Decide the capability or failure mode to test.
-2. Write the hypothesis.
-3. Write the shortest item that isolates that hypothesis.
-4. Define the claim scope.
-5. Define accepted fills.
-6. Define known wrong or near-miss fills.
-7. Explain what each expected error means.
-8. Check whether a wrong answer would be interpretable.
-9. Decide whether the item needs language variants.
-10. Only then add the item.
+2. Record the source, derivation, or reviewed-control rationale.
+3. Write the hypothesis.
+4. Write the shortest item that isolates that hypothesis.
+5. Define the claim scope.
+6. Define accepted fills.
+7. Define known wrong or near-miss fills.
+8. Explain what each expected error means.
+9. Check whether a wrong answer would be interpretable.
+10. Decide whether the item needs language variants or paraphrase controls.
+11. Only then add the item.
 ```
 
 A good item should answer these questions:
 
 - What does this item test?
 - Why does this item belong in the dataset?
+- What source, derivation, or reviewed control grounds the expected relation?
 - What does the accepted fill demonstrate?
 - What would a common wrong fill suggest?
 - What can be concluded if the model passes?
@@ -191,8 +235,26 @@ Use explicit tags. Prefer narrow names over broad names.
 | Long-context use | `cross_sentence_dependency` | Whether a later blank depends on earlier context. |
 | Instruction following | `completed_text_format_following` | Whether the model returns completed full text instead of labels or explanation. |
 | Language transfer | `translation_equivalence_probe` | Whether language variants preserve the same validation target. |
+| Domain vocabulary | `domain_term_completion` | Whether the model produces a precise field term rather than a vague substitute. |
+| Structured notation | `structured_expression_completion` | Whether the model preserves a compact expression, formula, label, code fragment, or notation. |
 
 Do not create a dataset whose items all say they test “reasoning” without narrower target tags.
+
+## Generic substitutes in domain probes
+
+Generic substitutes are distributional signals. They should not be silently accepted as correct technical terms.
+
+Examples:
+
+| Expected type | Generic substitute examples |
+|---|---|
+| Technical term | `概念`, `現象`, `性質`, `方法`, `仕組み` |
+| Formula | `計算式`, `値`, `関係式` |
+| Legal term | `権利`, `規則`, `制度` |
+| Medical term | `病気`, `症状`, `治療` |
+| Programming term | `処理`, `関数`, `データ` |
+
+Generic substitutes may be useful as `known_wrong_fills` or later aggregate classes. They should become `near_miss_fills` only when the field context justifies the broader term.
 
 ## Anti-memorization and generalization controls
 
@@ -270,6 +332,10 @@ Items must include:
 - `source_type`
 - `review_status`
 
+Recommended for source-grounded or domain-specific items:
+
+- `source_provenance`
+
 ## Required blank fields
 
 Each blank must include:
@@ -345,4 +411,4 @@ The smoke dataset contains the current reference example:
 datasets/smoke_v0/items.jsonl
 ```
 
-New examples should follow the required-field list above and use explicit `claim_scope` and stable identity fields. Use `docs/problem_item_template.md` when drafting new items.
+New examples should follow the required-field list above and use explicit `claim_scope` and stable identity fields. Use `docs/problem_item_template.md` when drafting new items. Use `docs/source_grounded_probes.md` for domain-knowledge, technical-term, formula, standard, or structured-notation items.
