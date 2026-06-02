@@ -1,0 +1,39 @@
+[run]
+submitter_id = "local-user"
+run_id = "diagnostic-v0-local-smoke"
+dataset_path = "../../datasets/diagnostic_v0/items.jsonl"
+trials_per_item = 1
+output_dir = "../../submissions"
+overwrite = false
+model_toml = "../model_repository/model.toml"
+
+[backend]
+type = "openai_compatible"
+provider = "local"
+api_key_env = "OPENAI_API_KEY"
+base_url = "http://localhost:1234/v1"
+model_name = "local-model"
+
+[prompt]
+prompt_template_id = "fill_full_sentence_v2.ja"
+prompt_language = "ja"
+support_mode = "zero"
+f_shot = 0
+blank_rendering = "（　　　）"
+
+[generation]
+temperature = 0
+top_p = 1.0
+seed = 1
+max_tokens = 96
+stop = []
+
+[parser]
+normalization = "v0_minimal"
+extraction_modes_enabled = ["exact_full_text", "segment"]
+fallback_extraction_enabled = false
+
+[retry]
+max_attempts = 2
+retry_delay_seconds = 0.5
+backoff_factor = 2.0
